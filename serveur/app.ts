@@ -3,6 +3,7 @@ import cookieParser from "cookie-parser";
 import path from "path";
 import connecterDB from "./config/database";
 import authRoutes from "./route/authRoutes";
+import { authentifier, autoriser } from "./middleware/auth";
 
 const app = express();
 const port = 3000;
@@ -14,7 +15,7 @@ app.use("/api/auth", authRoutes);
 
 app.use("/login", express.static(path.join(client, "login")));
 app.use("/main", express.static(path.join(client, "main")));
-app.use("/admin", express.static(path.join(client, "admin")));
+app.use("/admin", authentifier, autoriser("admin", "responsable"), express.static(path.join(client, "admin")));
 
 app.get("/", (req, res) => {
   res.redirect("/login/login.html");

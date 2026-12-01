@@ -41,3 +41,8 @@ export const deconnexion = (req: Request, res: Response) => {
     res.clearCookie("token");
     res.json({ message: "Déconnecté" });
 };
+
+export const moi = async (req: Request, res: Response) => {
+    const u = await Utilisateur.findById(req.utilisateur!.id).select("-motDePasse");
+    res.json(u);
+};
