@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const inscriptionSchema = new mongoose.Schema({
@@ -22,6 +21,8 @@ const inscriptionSchema = new mongoose.Schema({
         default: "confirmee"
     }
 });
+
+inscriptionSchema.index({ utilisateur: 1, evenement: 1 }, { unique: true });
 
 const Inscription = mongoose.model("Inscription", inscriptionSchema);
 
