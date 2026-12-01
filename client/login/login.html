@@ -7,55 +7,98 @@
   <link rel="stylesheet" href="login.css">
 </head>
 <body>
-  <main class="login">
-    <h1 id="titre">Connexion</h1>
+  <div class="shell">
 
-    <!-- Formulaire de connexion -->
-    <form id="form-login">
-      <label for="login-email">Email</label>
-      <input type="email" id="login-email" name="email" autocomplete="email" required>
+    <!-- Panneau de marque -->
+    <aside class="brand">
+      <div class="brand-inner">
+        <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4.5" width="18" height="16" rx="3"></rect>
+          <path d="M8 2.5v4M16 2.5v4M3 10h18"></path>
+          <path d="m9.5 15 1.8 1.8L15 13.2"></path>
+        </svg>
+        <h2>Vie associative<br>&amp; événements</h2>
+        <p>Découvrez les associations de l'école, trouvez vos prochains événements et inscrivez-vous en un clic.</p>
+        <ul class="points">
+          <li>Associations et événements au même endroit</li>
+          <li>Inscription et annulation instantanées</li>
+          <li>Suivi de vos participations</li>
+        </ul>
+      </div>
+    </aside>
 
-      <label for="login-password">Mot de passe</label>
-      <input type="password" id="login-password" name="motDePasse" autocomplete="current-password" required>
+    <!-- Formulaires -->
+    <main class="login">
+      <div class="login-inner">
+        <h1 id="titre">Connexion</h1>
 
-      <label class="show-password">
-        <input type="checkbox" class="toggle-password" data-cible="login-password"> Afficher le mot de passe
-      </label>
+        <!-- Formulaire de connexion -->
+        <form id="form-login">
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input type="email" id="login-email" name="email" autocomplete="email" placeholder="prenom.nom@ecole.fr" required>
+          </div>
 
-      <button type="submit">Se connecter</button>
-    </form>
+          <div class="field">
+            <label for="login-password">Mot de passe</label>
+            <input type="password" id="login-password" name="motDePasse" autocomplete="current-password" placeholder="••••••••" required>
+          </div>
 
-    <!-- Formulaire d'inscription -->
-    <form id="form-inscription" hidden>
-      <label for="ins-prenom">Prénom</label>
-      <input type="text" id="ins-prenom" name="prenom" autocomplete="given-name" required>
+          <label class="show-password">
+            <input type="checkbox" class="toggle-password" data-cible="login-password">
+            <span>Afficher le mot de passe</span>
+          </label>
 
-      <label for="ins-nom">Nom</label>
-      <input type="text" id="ins-nom" name="nom" autocomplete="family-name" required>
+          <button type="submit">Se connecter</button>
+        </form>
 
-      <label for="ins-email">Email</label>
-      <input type="email" id="ins-email" name="email" autocomplete="email" required>
+        <!-- Formulaire d'inscription -->
+        <form id="form-inscription" hidden>
+          <div class="row">
+            <div class="field">
+              <label for="ins-prenom">Prénom</label>
+              <input type="text" id="ins-prenom" name="prenom" autocomplete="given-name" required>
+            </div>
+            <div class="field">
+              <label for="ins-nom">Nom</label>
+              <input type="text" id="ins-nom" name="nom" autocomplete="family-name" required>
+            </div>
+          </div>
 
-      <label for="ins-password">Mot de passe (8 caractères min.)</label>
-      <input type="password" id="ins-password" name="motDePasse" autocomplete="new-password" minlength="8" required>
+          <div class="field">
+            <label for="ins-email">Email</label>
+            <input type="email" id="ins-email" name="email" autocomplete="email" placeholder="prenom.nom@ecole.fr" required>
+          </div>
 
-      <label for="ins-confirm">Confirmer le mot de passe</label>
-      <input type="password" id="ins-confirm" autocomplete="new-password" minlength="8" required>
+          <div class="field">
+            <label for="ins-password">Mot de passe <small>(8 caractères min.)</small></label>
+            <input type="password" id="ins-password" name="motDePasse" autocomplete="new-password" minlength="8" required>
+          </div>
 
-      <label class="show-password">
-        <input type="checkbox" class="toggle-password" data-cible="ins-password"> Afficher le mot de passe
-      </label>
+          <div class="field">
+            <label for="ins-confirm">Confirmer le mot de passe</label>
+            <input type="password" id="ins-confirm" autocomplete="new-password" minlength="8" required>
+          </div>
 
-      <button type="submit">Créer mon compte</button>
-    </form>
+          <label class="show-password">
+            <input type="checkbox" class="toggle-password" data-cible="ins-password">
+            <span>Afficher le mot de passe</span>
+          </label>
 
-    <p id="error" class="error" hidden></p>
+          <button type="submit">Créer mon compte</button>
+        </form>
 
-    <p class="switch">
-      <span id="texte-switch">Pas encore de compte ?</span>
-      <a href="#" id="lien-switch">Créer un compte</a>
-    </p>
-  </main>
+        <p id="error" class="error" role="alert" hidden></p>
+
+        <!-- Bascule connexion / inscription -->
+        <div class="switch">
+          <p id="texte-switch">Pas encore de compte ?</p>
+          <button type="button" id="lien-switch" class="secondary">Créer un compte</button>
+        </div>
+      </div>
+    </main>
+
+  </div>
 
   <script src="login.js"></script>
 </body>
