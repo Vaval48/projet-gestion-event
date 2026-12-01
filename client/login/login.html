@@ -8,23 +8,53 @@
 </head>
 <body>
   <main class="login">
-    <h1>Connexion</h1>
+    <h1 id="titre">Connexion</h1>
 
-    <form action="/login" method="post">
-      <label for="username">Identifiant</label>
-      <input type="text" id="username" name="username" autocomplete="username" required>
+    <!-- Formulaire de connexion -->
+    <form id="form-login">
+      <label for="login-email">Email</label>
+      <input type="email" id="login-email" name="email" autocomplete="email" required>
 
-      <label for="password">Mot de passe</label>
-      <input type="password" id="password" name="password" autocomplete="current-password" required>
+      <label for="login-password">Mot de passe</label>
+      <input type="password" id="login-password" name="motDePasse" autocomplete="current-password" required>
 
       <label class="show-password">
-        <input type="checkbox" id="show-password"> Afficher le mot de passe
+        <input type="checkbox" class="toggle-password" data-cible="login-password"> Afficher le mot de passe
       </label>
 
       <button type="submit">Se connecter</button>
     </form>
 
+    <!-- Formulaire d'inscription -->
+    <form id="form-inscription" hidden>
+      <label for="ins-prenom">Prénom</label>
+      <input type="text" id="ins-prenom" name="prenom" autocomplete="given-name" required>
+
+      <label for="ins-nom">Nom</label>
+      <input type="text" id="ins-nom" name="nom" autocomplete="family-name" required>
+
+      <label for="ins-email">Email</label>
+      <input type="email" id="ins-email" name="email" autocomplete="email" required>
+
+      <label for="ins-password">Mot de passe (8 caractères min.)</label>
+      <input type="password" id="ins-password" name="motDePasse" autocomplete="new-password" minlength="8" required>
+
+      <label for="ins-confirm">Confirmer le mot de passe</label>
+      <input type="password" id="ins-confirm" autocomplete="new-password" minlength="8" required>
+
+      <label class="show-password">
+        <input type="checkbox" class="toggle-password" data-cible="ins-password"> Afficher le mot de passe
+      </label>
+
+      <button type="submit">Créer mon compte</button>
+    </form>
+
     <p id="error" class="error" hidden></p>
+
+    <p class="switch">
+      <span id="texte-switch">Pas encore de compte ?</span>
+      <a href="#" id="lien-switch">Créer un compte</a>
+    </p>
   </main>
 
   <script src="login.js"></script>
