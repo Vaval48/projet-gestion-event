@@ -1,17 +1,25 @@
-import express, { Request, Response } from 'express';
-import path from 'path';
+import express from "express";
+import cookieParser from "cookie-parser";
+import path from "path";
+import connecterDB from "./config/database";
 
 const app = express();
 const port = 3000;
+const client = path.join(__dirname, "../client");
 
+app.use(express.json());
+app.use(cookieParser());
 
-app.get('/', (req: Request, res: Response) => {
-  res.sendFile(path.join(__dirname, '../client/login/login.html'));
-  res.sendFile(path.join(__dirname, '../client/login/login.css'));
-  res.sendFile(path.join(__dirname, '../client/login/login.js'));
+app.use("/login", express.static(path.join(client, "login")));
+app.use("/main", express.static(path.join(client, "main")));
+app.use("/admin", express.static(path.join(client, "admin")));
+
+app.get("/", (req, res) => {
+  res.redirect("/login/login.html");
 });
 
-
-app.listen(port, () => {
-  console.log(`Serveur lancé sur http://localhost:${port}`);
+connecterDB().then(() => {
+  app.listen(port, () => {
+    console.log(`Serveur lancé sur http://localhost:${port}`);
+  });
 });

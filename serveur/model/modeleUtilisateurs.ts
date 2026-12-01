@@ -23,6 +23,10 @@ const utilisateurSchema = new mongoose.Schema({
         type: String,
         enum: ["etudiant", "admin", "responsable"],
         default: "etudiant"
+    },
+    association: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Association"
     }
 });
 

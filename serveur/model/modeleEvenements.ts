@@ -20,7 +20,8 @@ const evenementSchema = new mongoose.Schema({
     },
     capacite: {
         type: Number,
-        required: true
+        required: true,
+        min: 1
     },
     categorie: {
         type: String,
@@ -30,6 +31,10 @@ const evenementSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "Association",
         required: true
+    },
+    publie: {
+        type: Boolean,
+        default: false
     }
 });
 
