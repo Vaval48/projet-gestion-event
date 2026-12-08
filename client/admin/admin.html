@@ -7,22 +7,117 @@
   <link rel="stylesheet" href="admin.css">
 </head>
 <body>
-  <header>
-    <span class="brand">Mon site &ndash; Admin</span>
-    <nav>
-      <a href="../main/main.html">Accueil</a>
-      <a href="admin.html" class="active">Administration</a>
-      <!-- TODO backend : route de déconnexion -->
-      <a href="#" id="logout">Déconnexion</a>
-    </nav>
+
+  <!-- Barre du haut -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4.5" width="18" height="16" rx="3"></rect>
+          <path d="M8 2.5v4M16 2.5v4M3 10h18"></path>
+          <path d="m9.5 15 1.8 1.8L15 13.2"></path>
+        </svg>
+        <div class="brand-text">
+          <strong>Vie associative</strong>
+          <span id="role-label">Administration</span>
+        </div>
+      </div>
+
+      <nav aria-label="Navigation principale">
+        <a href="../main/main.html">Accueil</a>
+        <a href="admin.html" class="active" aria-current="page">Administration</a>
+      </nav>
+
+      <div class="user">
+        <span id="user-name" class="user-chip" hidden></span>
+        <button type="button" id="logout" class="btn btn-light">Déconnexion</button>
+      </div>
+    </div>
   </header>
 
-  <main>
-    <h1>Administration</h1>
-    <p>Contenu à venir.</p>
+  <main class="page">
+
+    <!-- En-tête de page -->
+    <div class="page-head">
+      <div>
+        <h1 id="titre">Associations</h1>
+        <p id="sous-titre" class="muted">Chargement…</p>
+      </div>
+      <button type="button" id="btn-nouvelle" class="btn" hidden>+ Nouvelle association</button>
+    </div>
+
+    <!-- Statistiques (admin uniquement) -->
+    <section id="stats" class="stats" aria-label="Statistiques" hidden>
+      <div class="stat"><span class="stat-value" id="stat-total">0</span><span class="stat-label">Associations</span></div>
+      <div class="stat"><span class="stat-value" id="stat-actives">0</span><span class="stat-label">Actives</span></div>
+      <div class="stat"><span class="stat-value" id="stat-inactives">0</span><span class="stat-label">Inactives</span></div>
+    </section>
+
+    <!-- Recherche et filtre (admin uniquement) -->
+    <div id="toolbar" class="toolbar" hidden>
+      <input type="search" id="recherche" placeholder="Rechercher une association…" aria-label="Rechercher">
+      <select id="filtre-statut" aria-label="Filtrer par statut">
+        <option value="">Tous les statuts</option>
+        <option value="active">Actives</option>
+        <option value="inactive">Inactives</option>
+      </select>
+    </div>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <!-- Liste -->
+    <section id="liste" class="grid" aria-live="polite"></section>
+    <p id="vide" class="empty" hidden>Aucune association à afficher.</p>
   </main>
 
-  <footer>&copy; <span id="year"></span> Mon site</footer>
+  <!-- Fenêtre : créer / modifier -->
+  <dialog id="dialog-form" aria-labelledby="dialog-titre">
+    <form id="form-association">
+      <h2 id="dialog-titre">Nouvelle association</h2>
+
+      <div class="field">
+        <label for="f-nom">Nom</label>
+        <input type="text" id="f-nom" name="nom" required>
+      </div>
+
+      <div class="field">
+        <label for="f-description">Description</label>
+        <textarea id="f-description" name="description" rows="4" required></textarea>
+      </div>
+
+      <div class="field">
+        <label for="f-contact">Contact <small>(email ou téléphone)</small></label>
+        <input type="text" id="f-contact" name="contact" required>
+      </div>
+
+      <div class="field">
+        <label for="f-logo">Logo <small>(URL, facultatif)</small></label>
+        <input type="url" id="f-logo" name="logo" placeholder="https://…">
+      </div>
+
+      <p id="form-error" class="error" role="alert" hidden></p>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-fermer>Annuler</button>
+        <button type="submit" class="btn" id="btn-enregistrer">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Fenêtre : confirmation de suppression -->
+  <dialog id="dialog-confirm" aria-labelledby="confirm-titre">
+    <div class="confirm">
+      <h2 id="confirm-titre">Supprimer l'association ?</h2>
+      <p id="confirm-texte" class="muted"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-fermer>Annuler</button>
+        <button type="button" class="btn btn-danger" id="btn-confirmer">Supprimer</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Notification -->
+  <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="admin.js"></script>
 </body>
