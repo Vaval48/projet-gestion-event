@@ -68,6 +68,13 @@
     <!-- Liste -->
     <section id="liste" class="grid" aria-live="polite"></section>
     <p id="vide" class="empty" hidden>Aucune association à afficher.</p>
+
+    <!-- Demandes d'adhésion en attente -->
+    <section id="section-demandes" class="demandes" aria-labelledby="titre-demandes" hidden>
+      <h2 id="titre-demandes">Demandes d'adhésion <span class="count" id="compte-demandes">0</span></h2>
+      <div id="liste-demandes" class="demandes-liste" aria-live="polite"></div>
+      <p id="vide-demandes" class="empty" hidden>Aucune demande en attente.</p>
+    </section>
   </main>
 
   <!-- Fenêtre : créer / modifier -->

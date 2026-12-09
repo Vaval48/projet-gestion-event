@@ -1,0 +1,14 @@
+import { Router } from "express";
+import * as c from "../controller/evenementController";
+import { authentifier, autoriser } from "../middleware/auth";
+
+const router = Router();
+
+router.get("/", authentifier, c.lister);
+router.post("/", authentifier, autoriser("admin", "responsable"), c.creer);
+router.put("/:id", authentifier, autoriser("admin", "responsable"), c.modifier);
+router.delete("/:id", authentifier, autoriser("admin", "responsable"), c.supprimer);
+router.post("/:id/inscription", authentifier, c.inscrire);
+router.delete("/:id/inscription", authentifier, c.desinscrire);
+
+export default router;

@@ -3,25 +3,95 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Accueil</title>
+  <title>Associations et événements</title>
   <link rel="stylesheet" href="main.css">
 </head>
 <body>
-  <header>
-    <span class="brand">Mon site</span>
-    <nav>
-      <a href="main.html" class="active">Accueil</a>
-      <a href="../admin/admin.html">Administration</a>
-      <a href="#" id="logout">Déconnexion</a>
-    </nav>
+
+  <!-- Barre du haut -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4.5" width="18" height="16" rx="3"></rect>
+          <path d="M8 2.5v4M16 2.5v4M3 10h18"></path>
+          <path d="m9.5 15 1.8 1.8L15 13.2"></path>
+        </svg>
+        <div class="brand-text">
+          <strong>Vie associative</strong>
+          <span>&amp; événements</span>
+        </div>
+      </div>
+
+      <nav aria-label="Navigation principale">
+        <a href="main.html" class="active" aria-current="page">Accueil</a>
+        <a href="../admin/admin.html" id="lien-admin" hidden>Administration</a>
+      </nav>
+
+      <div class="user">
+        <span id="user-name" class="user-chip" hidden></span>
+        <button type="button" id="logout" class="btn btn-light">Déconnexion</button>
+      </div>
+    </div>
   </header>
 
-  <main>
-    <h1>Accueil</h1>
-    <p>Contenu à venir.</p>
+  <main class="page">
+
+    <div class="page-head">
+      <div>
+        <h1>Vie de l'école</h1>
+        <p id="sous-titre" class="muted">Chargement…</p>
+      </div>
+    </div>
+
+    <!-- Onglets -->
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" id="onglet-associations" class="tab" aria-selected="true" aria-controls="panneau-associations">
+        Associations <span class="tab-count" id="compte-associations">0</span>
+      </button>
+      <button type="button" role="tab" id="onglet-evenements" class="tab" aria-selected="false" aria-controls="panneau-evenements">
+        Événements <span class="tab-count" id="compte-evenements">0</span>
+      </button>
+    </div>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <!-- Panneau : associations -->
+    <section id="panneau-associations" role="tabpanel" aria-labelledby="onglet-associations">
+      <div class="toolbar">
+        <input type="search" id="recherche-assos" placeholder="Rechercher une association…" aria-label="Rechercher une association">
+      </div>
+      <div id="liste-assos" class="grid" aria-live="polite"></div>
+      <p id="vide-assos" class="empty" hidden>Aucune association à afficher.</p>
+    </section>
+
+    <!-- Panneau : événements -->
+    <section id="panneau-evenements" role="tabpanel" aria-labelledby="onglet-evenements" hidden>
+      <div class="toolbar toolbar-evenements">
+        <input type="search" id="recherche-evts" placeholder="Rechercher un événement…" aria-label="Rechercher un événement">
+        <select id="filtre-categorie" aria-label="Filtrer par catégorie">
+          <option value="">Toutes les catégories</option>
+        </select>
+      </div>
+      <div id="liste-evts" class="grid" aria-live="polite"></div>
+      <p id="vide-evts" class="empty" hidden>Aucun événement à venir.</p>
+    </section>
   </main>
 
-  <footer>&copy; <span id="year"></span> Mon site</footer>
+  <!-- Fenêtre : confirmation -->
+  <dialog id="dialog-confirm" aria-labelledby="confirm-titre">
+    <div class="confirm">
+      <h2 id="confirm-titre">Confirmer</h2>
+      <p id="confirm-texte" class="muted"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="confirm-non">Annuler</button>
+        <button type="button" class="btn btn-danger" id="confirm-oui">Confirmer</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Notification -->
+  <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="main.js"></script>
 </body>

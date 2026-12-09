@@ -18,11 +18,16 @@ const btnEnregistrer = document.getElementById("btn-enregistrer");
 const dialogConfirm = document.getElementById("dialog-confirm");
 const btnConfirmer = document.getElementById("btn-confirmer");
 
+const sectionDemandes = document.getElementById("section-demandes");
+const listeDemandes = document.getElementById("liste-demandes");
+const videDemandes = document.getElementById("vide-demandes");
+
 // ---------- État ----------
 let utilisateur = null;     // utilisateur connecté (rôle, association…)
 let associations = [];      // associations affichées
 let idEnEdition = null;     // null = création
 let associationASupprimer = null;
+let demandes = [];           // demandes d'adhésion en attente
 
 const estAdmin = () => utilisateur && utilisateur.role === "admin";
 
@@ -243,6 +248,60 @@ btnConfirmer.addEventListener("click", async () => {
   }
 });
 
+// ---------- Demandes d'adhésion ----------
+
+function creerLigneDemande(d) {
+  const u = d.utilisateur;
+  const nomComplet = u ? `${u.prenom} ${u.nom}` : "Utilisateur supprimé";
+  const nomAssociation = d.association ? d.association.nom : "association supprimée";
+
+  const ligne = el("article", "demande");
+  ligne.appendChild(el("div", "avatar", nomComplet.charAt(0).toUpperCase()));
+
+  const info = el("div", "demande-info");
+  info.append(
+    el("strong", "", nomComplet),
+    el("span", "", `${u ? u.email : ""} · souhaite rejoindre ${nomAssociation} · ${new Date(d.dateDemande).toLocaleDateString("fr-FR")}`)
+  );
+
+  const actions = el("div", "demande-actions");
+  const accepter = el("button", "btn btn-sm", "Accepter");
+  accepter.type = "button";
+  accepter.addEventListener("click", () => repondreDemande(d, "acceptee", ligne));
+  const refuser = el("button", "btn btn-ghost btn-sm danger", "Refuser");
+  refuser.type = "button";
+  refuser.addEventListener("click", () => repondreDemande(d, "refusee", ligne));
+  actions.append(accepter, refuser);
+
+  ligne.append(info, actions);
+  return ligne;
+}
+
+function afficherDemandes() {
+  listeDemandes.replaceChildren(...demandes.map(creerLigneDemande));
+  videDemandes.hidden = demandes.length > 0;
+  document.getElementById("compte-demandes").textContent = demandes.length;
+}
+
+async function chargerDemandes() {
+  demandes = await api("/api/adhesions");
+  sectionDemandes.hidden = false;
+  afficherDemandes();
+}
+
+async function repondreDemande(demande, statut, ligne) {
+  ligne.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  try {
+    await api(`/api/adhesions/${demande._id}`, { method: "PATCH", body: JSON.stringify({ statut }) });
+    demandes = demandes.filter((d) => d._id !== demande._id);
+    afficherDemandes();
+    notifier(statut === "acceptee" ? "Demande acceptée" : "Demande refusée");
+  } catch (err) {
+    ligne.querySelectorAll("button").forEach((b) => (b.disabled = false));
+    notifier(err.message, true);
+  }
+}
+
 // ---------- Fermeture des fenêtres ----------
 
 document.querySelectorAll("[data-fermer]").forEach((bouton) => {
@@ -304,6 +363,23 @@ async function init() {
     }
 
     afficher();
+
+    // Demandes d'adhésion (admin : toutes ; responsable : celles de son association)
+    if (estAdmin() || utilisateur.association) {
+      try {
+        await chargerDemandes();
+      } catch (err) {
+        notifier(err.message, true);
+      }
+    }
+
+    // Lien direct depuis la page d'accueil : admin.html?edit=<id> ouvre le formulaire
+    const idAEditer = new URLSearchParams(window.location.search).get("edit");
+    if (idAEditer) {
+      history.replaceState(null, "", window.location.pathname);
+      const aEditer = associations.find((a) => a._id === idAEditer);
+      if (aEditer) ouvrirFormulaire(aEditer);
+    }
   } catch (err) {
     afficherErreurPage(err.message);
   }

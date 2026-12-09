@@ -5,6 +5,8 @@ import connecterDB from "./config/database";
 import authRoutes from "./route/authRoutes";
 import { authentifier, autoriser } from "./middleware/auth";
 import associationRoutes from "./route/associationRoutes";
+import adhesionRoutes from "./route/adhesionRoutes";
+import evenementRoutes from "./route/evenementRoutes";
 
 const app = express();
 const port = 3000;
@@ -14,6 +16,8 @@ app.use(express.json());
 app.use(cookieParser());
 app.use("/api/auth", authRoutes);
 app.use("/api/associations", associationRoutes);
+app.use("/api/adhesions", adhesionRoutes);
+app.use("/api/evenements", evenementRoutes);
 
 app.use("/login", express.static(path.join(client, "login")));
 app.use("/main", express.static(path.join(client, "main")));
