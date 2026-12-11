@@ -85,6 +85,16 @@
       <div id="liste-demandes" class="demandes-liste" aria-live="polite"></div>
       <p id="vide-demandes" class="empty" hidden>Aucune demande en attente.</p>
     </section>
+
+    <!-- Événements de l'association (responsable uniquement) -->
+    <section id="section-evenements" class="demandes" aria-labelledby="titre-evenements" hidden>
+      <div class="section-head">
+        <h2 id="titre-evenements">Événements <span class="count" id="compte-evenements">0</span></h2>
+        <button type="button" id="btn-nouvel-evenement" class="btn">+ Nouvel événement</button>
+      </div>
+      <div id="liste-evenements" class="demandes-liste" aria-live="polite"></div>
+      <p id="vide-evenements" class="empty" hidden>Aucun événement pour le moment.</p>
+    </section>
     </div>
 
     <!-- Panneau : membres (admin uniquement) -->
@@ -165,6 +175,55 @@
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" data-fermer>Annuler</button>
         <button type="submit" class="btn" id="btn-enregistrer">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Fenêtre : créer un événement (responsable) -->
+  <dialog id="dialog-evenement" aria-labelledby="evenement-dialog-titre">
+    <form id="form-evenement">
+      <h2 id="evenement-dialog-titre">Nouvel événement</h2>
+
+      <div class="field">
+        <label for="e-titre">Titre</label>
+        <input type="text" id="e-titre" name="titre" required>
+      </div>
+
+      <div class="field">
+        <label for="e-description">Description</label>
+        <textarea id="e-description" name="description" rows="4" required></textarea>
+      </div>
+
+      <div class="field">
+        <label for="e-date">Date et heure</label>
+        <input type="datetime-local" id="e-date" name="date" required>
+      </div>
+
+      <div class="field">
+        <label for="e-lieu">Lieu</label>
+        <input type="text" id="e-lieu" name="lieu" required>
+      </div>
+
+      <div class="field">
+        <label for="e-capacite">Capacité <small>(nombre de places)</small></label>
+        <input type="number" id="e-capacite" name="capacite" min="1" step="1" required>
+      </div>
+
+      <div class="field">
+        <label for="e-categorie">Catégorie <small>(ex. soirée, conférence, sport)</small></label>
+        <input type="text" id="e-categorie" name="categorie" required>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" id="e-publie" name="publie" checked>
+        Publier tout de suite <small>(sinon l'événement reste un brouillon invisible des étudiants)</small>
+      </label>
+
+      <p id="evenement-form-error" class="error" role="alert" hidden></p>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-fermer>Annuler</button>
+        <button type="submit" class="btn" id="btn-creer-evenement">Créer l'événement</button>
       </div>
     </form>
   </dialog>

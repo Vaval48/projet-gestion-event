@@ -55,6 +55,23 @@ export const lister = async (req: Request, res: Response) => {
     );
 };
 
+// Responsable : tous les événements de son association (brouillons compris),
+// du plus récent au plus ancien, avec le nombre d'inscrits confirmés
+export const listerMesEvenements = async (req: Request, res: Response) => {
+    const { association } = req.utilisateur!;
+    if (!association) return res.json([]);
+
+    const evenements: any[] = await Evenement.find({ association }).sort({ date: -1 }).lean();
+
+    const comptes = await Inscription.aggregate([
+        { $match: { evenement: { $in: evenements.map((e) => e._id) }, statut: "confirmee" } },
+        { $group: { _id: "$evenement", total: { $sum: 1 } } }
+    ]);
+    const inscritsParEvenement = new Map(comptes.map((c) => [String(c._id), c.total as number]));
+
+    res.json(evenements.map((e) => ({ ...e, inscrits: inscritsParEvenement.get(String(e._id)) ?? 0 })));
+};
+
 // Admin : pour n'importe quelle association ; responsable : pour la sienne
 export const creer = async (req: Request, res: Response) => {
     const u = req.utilisateur!;

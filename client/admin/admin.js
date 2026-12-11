@@ -44,12 +44,22 @@ const sectionDemandes = document.getElementById("section-demandes");
 const listeDemandes = document.getElementById("liste-demandes");
 const videDemandes = document.getElementById("vide-demandes");
 
+const sectionEvenements = document.getElementById("section-evenements");
+const listeEvenements = document.getElementById("liste-evenements");
+const videEvenements = document.getElementById("vide-evenements");
+const btnNouvelEvenement = document.getElementById("btn-nouvel-evenement");
+const dialogEvenement = document.getElementById("dialog-evenement");
+const formEvenement = document.getElementById("form-evenement");
+const evenementErreur = document.getElementById("evenement-form-error");
+const btnCreerEvenement = document.getElementById("btn-creer-evenement");
+
 // ---------- État ----------
 let utilisateur = null;     // utilisateur connecté (rôle, association…)
 let associations = [];      // associations affichées
 let idEnEdition = null;     // null = création
 let associationASupprimer = null;
 let demandes = [];           // demandes d'adhésion en attente
+let evenements = [];         // événements de l'association (responsable)
 let membres = [];            // tous les membres (admin)
 let membreCourant = null;   // membre ouvert dans la fenêtre de gestion
 
@@ -325,6 +335,81 @@ async function repondreDemande(demande, statut, ligne) {
     notifier(err.message, true);
   }
 }
+
+// ---------- Événements (responsable) ----------
+
+const formaterDateHeure = (d) =>
+  new Date(d).toLocaleString("fr-FR", {
+    weekday: "short", day: "numeric", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit"
+  });
+
+function creerLigneEvenement(e) {
+  const ligne = el("article", "demande");
+  ligne.appendChild(el("div", "avatar", String(new Date(e.date).getDate())));
+
+  const info = el("div", "demande-info");
+  info.append(
+    el("strong", "", e.titre),
+    el("span", "", `${formaterDateHeure(e.date)} · ${e.lieu} · ${e.categorie} · ${e.inscrits}/${e.capacite} inscrits`)
+  );
+
+  const actions = el("div", "demande-actions");
+  actions.appendChild(el("span", "badge" + (e.publie ? "" : " warn"), e.publie ? "Publié" : "Brouillon"));
+
+  ligne.append(info, actions);
+  return ligne;
+}
+
+function afficherEvenements() {
+  listeEvenements.replaceChildren(...evenements.map(creerLigneEvenement));
+  videEvenements.hidden = evenements.length > 0;
+  document.getElementById("compte-evenements").textContent = evenements.length;
+}
+
+async function chargerEvenements() {
+  evenements = await api("/api/evenements/gerer");
+  sectionEvenements.hidden = false;
+  afficherEvenements();
+}
+
+btnNouvelEvenement.addEventListener("click", () => {
+  formEvenement.reset();
+  evenementErreur.hidden = true;
+  dialogEvenement.showModal();
+});
+
+formEvenement.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  evenementErreur.hidden = true;
+
+  const donnees = {
+    titre: document.getElementById("e-titre").value.trim(),
+    description: document.getElementById("e-description").value.trim(),
+    // La valeur du champ est en heure locale : on l'envoie en ISO (UTC) au serveur
+    date: new Date(document.getElementById("e-date").value).toISOString(),
+    lieu: document.getElementById("e-lieu").value.trim(),
+    capacite: Number(document.getElementById("e-capacite").value),
+    categorie: document.getElementById("e-categorie").value.trim(),
+    publie: document.getElementById("e-publie").checked
+  };
+
+  btnCreerEvenement.disabled = true;
+  try {
+    // L'association n'est pas envoyée : le serveur utilise celle du responsable
+    const nouveau = await api("/api/evenements", { method: "POST", body: JSON.stringify(donnees) });
+    evenements.push({ ...nouveau, inscrits: 0 });
+    evenements.sort((a, b) => new Date(b.date) - new Date(a.date));
+    afficherEvenements();
+    dialogEvenement.close();
+    notifier(nouveau.publie ? "Événement créé et publié" : "Événement créé (brouillon)");
+  } catch (err) {
+    evenementErreur.textContent = err.message;
+    evenementErreur.hidden = false;
+  } finally {
+    btnCreerEvenement.disabled = false;
+  }
+});
 
 // ---------- Onglets (admin) ----------
 
@@ -653,7 +738,7 @@ async function init() {
       // Responsable : uniquement sa propre association
       document.getElementById("role-label").textContent = "Espace responsable";
       document.getElementById("titre").textContent = "Mon association";
-      document.getElementById("sous-titre").textContent = "Vous pouvez modifier les informations de votre association.";
+      document.getElementById("sous-titre").textContent = "Vous pouvez modifier les informations de votre association et créer ses événements.";
       if (utilisateur.association) {
         associations = [await api(`/api/associations/${utilisateur.association}`)];
       } else {
@@ -667,6 +752,15 @@ async function init() {
     if (estAdmin() || utilisateur.association) {
       try {
         await chargerDemandes();
+      } catch (err) {
+        notifier(err.message, true);
+      }
+    }
+
+    // Événements de l'association (responsable uniquement)
+    if (!estAdmin() && utilisateur.association) {
+      try {
+        await chargerEvenements();
       } catch (err) {
         notifier(err.message, true);
       }
