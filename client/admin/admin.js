@@ -18,6 +18,28 @@ const btnEnregistrer = document.getElementById("btn-enregistrer");
 const dialogConfirm = document.getElementById("dialog-confirm");
 const btnConfirmer = document.getElementById("btn-confirmer");
 
+const onglets = document.getElementById("onglets");
+const ongletAssos = document.getElementById("onglet-associations");
+const ongletMembres = document.getElementById("onglet-membres");
+const panneauAssos = document.getElementById("panneau-associations");
+const panneauMembres = document.getElementById("panneau-membres");
+
+const listeMembres = document.getElementById("liste-membres");
+const videMembres = document.getElementById("vide-membres");
+const rechercheMembres = document.getElementById("recherche-membres");
+const filtreRole = document.getElementById("filtre-role");
+const filtreCompte = document.getElementById("filtre-compte");
+
+const dialogMembre = document.getElementById("dialog-membre");
+const selectRole = document.getElementById("m-role");
+const selectAssociation = document.getElementById("m-association");
+const champAssociation = document.getElementById("champ-association");
+const btnRole = document.getElementById("btn-role");
+const btnSuspendre = document.getElementById("btn-suspendre");
+const btnSupprimerMembre = document.getElementById("btn-supprimer-membre");
+const blocConfirmation = document.getElementById("confirm-suppression");
+const membreErreur = document.getElementById("membre-error");
+
 const sectionDemandes = document.getElementById("section-demandes");
 const listeDemandes = document.getElementById("liste-demandes");
 const videDemandes = document.getElementById("vide-demandes");
@@ -28,6 +50,8 @@ let associations = [];      // associations affichées
 let idEnEdition = null;     // null = création
 let associationASupprimer = null;
 let demandes = [];           // demandes d'adhésion en attente
+let membres = [];            // tous les membres (admin)
+let membreCourant = null;   // membre ouvert dans la fenêtre de gestion
 
 const estAdmin = () => utilisateur && utilisateur.role === "admin";
 
@@ -302,6 +326,280 @@ async function repondreDemande(demande, statut, ligne) {
   }
 }
 
+// ---------- Onglets (admin) ----------
+
+function afficherOnglet(nom, actualiser = true) {
+  const assos = nom === "associations";
+  ongletAssos.setAttribute("aria-selected", String(assos));
+  ongletMembres.setAttribute("aria-selected", String(!assos));
+  panneauAssos.hidden = !assos;
+  panneauMembres.hidden = assos;
+  history.replaceState(null, "", assos ? window.location.pathname : "#membres");
+  if (!assos && actualiser) chargerMembres().catch(() => {}); // rafraîchissement discret
+}
+
+ongletAssos.addEventListener("click", () => afficherOnglet("associations"));
+ongletMembres.addEventListener("click", () => afficherOnglet("membres"));
+
+// ---------- Membres ----------
+
+const LIBELLES_ROLE = { etudiant: "Étudiant", responsable: "Responsable", admin: "Admin" };
+const estMoi = (m) => utilisateur && m._id === utilisateur._id;
+const initiale = (m) => ((m.prenom || m.nom || "?").trim().charAt(0) || "?").toUpperCase();
+const nomComplet = (m) => `${m.prenom} ${m.nom}`;
+const formaterDate = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+
+async function chargerMembres() {
+  membres = await api("/api/utilisateurs");
+  afficherMembres();
+}
+
+function badgeRole(m) {
+  const classe = m.role === "admin" ? "badge admin" : m.role === "responsable" ? "badge" : "badge inactive";
+  return el("span", classe, LIBELLES_ROLE[m.role] || m.role);
+}
+
+function badgeCompte(m) {
+  return m.suspendu ? el("span", "badge ko", "Suspendu") : el("span", "badge", "Actif");
+}
+
+function creerLigneMembre(m) {
+  const tr = el("tr");
+
+  // Membre : avatar, nom, email
+  const cellule = el("div", "membre-cell");
+  const texte = el("div");
+  const nom = el("strong", "", nomComplet(m));
+  if (estMoi(m)) nom.appendChild(el("span", "tag-moi", "Vous"));
+  texte.append(nom, el("span", "", m.email));
+  cellule.append(el("div", "avatar", initiale(m)), texte);
+  const tdMembre = el("td");
+  tdMembre.appendChild(cellule);
+
+  // Rôle (+ association d'un responsable)
+  const tdRole = el("td");
+  tdRole.appendChild(badgeRole(m));
+  if (m.role === "responsable") {
+    tdRole.appendChild(el("span", "role-asso", m.association ? m.association.nom : "association supprimée"));
+  }
+
+  const tdCompte = el("td");
+  tdCompte.appendChild(badgeCompte(m));
+
+  const tdActions = el("td");
+  const gerer = el("button", "btn btn-ghost btn-sm", "Gérer");
+  gerer.type = "button";
+  gerer.addEventListener("click", () => ouvrirMembre(m));
+  tdActions.appendChild(gerer);
+
+  tr.append(tdMembre, tdRole, tdCompte, tdActions);
+  return tr;
+}
+
+function afficherMembres() {
+  const terme = rechercheMembres.value.trim().toLowerCase();
+  const role = filtreRole.value;
+  const compte = filtreCompte.value;
+
+  const visibles = membres.filter((m) => {
+    if (role && m.role !== role) return false;
+    if (compte === "actif" && m.suspendu) return false;
+    if (compte === "suspendu" && !m.suspendu) return false;
+    return !terme || [m.prenom, m.nom, m.email].some((champ) => (champ || "").toLowerCase().includes(terme));
+  });
+
+  listeMembres.replaceChildren(...visibles.map(creerLigneMembre));
+  videMembres.hidden = visibles.length > 0;
+
+  document.getElementById("compte-membres").textContent = membres.length;
+  document.getElementById("stat-membres").textContent = membres.length;
+  document.getElementById("stat-responsables").textContent = membres.filter((m) => m.role === "responsable").length;
+  document.getElementById("stat-admins").textContent = membres.filter((m) => m.role === "admin").length;
+  document.getElementById("stat-suspendus").textContent = membres.filter((m) => m.suspendu).length;
+}
+
+rechercheMembres.addEventListener("input", afficherMembres);
+filtreRole.addEventListener("change", afficherMembres);
+filtreCompte.addEventListener("change", afficherMembres);
+
+// ---------- Fenêtre de gestion d'un membre ----------
+
+function erreurMembre(message) {
+  membreErreur.textContent = message;
+  membreErreur.hidden = false;
+}
+
+// (Re)remplit l'en-tête et les contrôles à partir de membreCourant
+function remplirFenetreMembre() {
+  const m = membreCourant;
+  const moi = estMoi(m);
+
+  document.getElementById("membre-avatar").textContent = initiale(m);
+  document.getElementById("membre-nom").textContent = nomComplet(m);
+  document.getElementById("membre-email").textContent = m.email;
+
+  const statut = document.getElementById("membre-statut");
+  statut.textContent = m.suspendu ? "Suspendu" : "Actif";
+  statut.className = "badge" + (m.suspendu ? " ko" : "");
+
+  document.getElementById("membre-soi").hidden = !moi;
+
+  // Liste des associations pour le rôle « responsable »
+  const idAssociation = m.association ? m.association._id : "";
+  selectAssociation.replaceChildren(new Option("Choisir une association…", ""));
+  associations.forEach((a) => {
+    selectAssociation.appendChild(new Option(a.nom + (a.statut === "inactive" ? " (inactive)" : ""), a._id));
+  });
+  selectAssociation.value = idAssociation;
+
+  selectRole.value = m.role;
+  champAssociation.hidden = selectRole.value !== "responsable";
+
+  btnSuspendre.textContent = m.suspendu ? "Réactiver le compte" : "Suspendre le compte";
+
+  [selectRole, selectAssociation, btnRole, btnSuspendre, btnSupprimerMembre].forEach((c) => (c.disabled = moi));
+}
+
+function creerPastilleAdhesion(statut) {
+  if (statut === "acceptee") return el("span", "badge", "Membre");
+  if (statut === "en_attente") return el("span", "badge warn", "En attente");
+  return el("span", "badge ko", "Refusée");
+}
+
+function ligneVide(texte) {
+  return el("li", "vide", texte);
+}
+
+function afficherActivite({ adhesions, inscriptions }) {
+  const listeAdhesions = document.getElementById("m-adhesions");
+  const listeInscriptions = document.getElementById("m-inscriptions");
+
+  const lignesAdhesions = adhesions.map((a) => {
+    const li = el("li");
+    li.append(el("span", "", a.association ? a.association.nom : "Association supprimée"), creerPastilleAdhesion(a.statut));
+    return li;
+  });
+  listeAdhesions.replaceChildren(...(lignesAdhesions.length ? lignesAdhesions : [ligneVide("Aucune adhésion.")]));
+
+  const lignesInscriptions = inscriptions
+    .filter((i) => i.evenement)
+    .map((i) => {
+      const e = i.evenement;
+      const li = el("li");
+      const texte = el("span", "", e.titre);
+      const detail = el("small", "", ` · ${e.association ? e.association.nom : ""}`);
+      texte.appendChild(detail);
+      li.append(texte, el("small", "", formaterDate(e.date)));
+      return li;
+    });
+  listeInscriptions.replaceChildren(...(lignesInscriptions.length ? lignesInscriptions : [ligneVide("Aucune inscription.")]));
+}
+
+async function ouvrirMembre(m) {
+  membreCourant = m;
+  membreErreur.hidden = true;
+  blocConfirmation.hidden = true;
+  remplirFenetreMembre();
+
+  document.getElementById("m-adhesions").replaceChildren(ligneVide("Chargement…"));
+  document.getElementById("m-inscriptions").replaceChildren(ligneVide("Chargement…"));
+  dialogMembre.showModal();
+
+  try {
+    const fiche = await api(`/api/utilisateurs/${m._id}`);
+    if (membreCourant && membreCourant._id === m._id) afficherActivite(fiche);
+  } catch (err) {
+    erreurMembre(err.message);
+  }
+}
+
+// Après une modification : on remplace le membre dans la liste et dans la fenêtre
+function mettreAJourMembre(maj) {
+  membres = membres.map((m) => (m._id === maj._id ? maj : m));
+  membreCourant = maj;
+  remplirFenetreMembre();
+  afficherMembres();
+}
+
+selectRole.addEventListener("change", () => {
+  champAssociation.hidden = selectRole.value !== "responsable";
+});
+
+btnRole.addEventListener("click", async () => {
+  membreErreur.hidden = true;
+  const role = selectRole.value;
+  const association = selectAssociation.value;
+
+  if (role === "responsable" && !association) {
+    erreurMembre("Choisissez l'association que ce responsable gérera.");
+    return;
+  }
+
+  btnRole.disabled = true;
+  try {
+    const maj = await api(`/api/utilisateurs/${membreCourant._id}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ role, association: role === "responsable" ? association : undefined })
+    });
+    mettreAJourMembre(maj);
+    notifier("Rôle mis à jour");
+  } catch (err) {
+    erreurMembre(err.message);
+  } finally {
+    btnRole.disabled = !!membreCourant && estMoi(membreCourant);
+  }
+});
+
+btnSuspendre.addEventListener("click", async () => {
+  membreErreur.hidden = true;
+  const suspendre = !membreCourant.suspendu;
+
+  btnSuspendre.disabled = true;
+  try {
+    const maj = await api(`/api/utilisateurs/${membreCourant._id}/suspension`, {
+      method: "PATCH",
+      body: JSON.stringify({ suspendu: suspendre })
+    });
+    mettreAJourMembre(maj);
+    notifier(suspendre ? "Compte suspendu" : "Compte réactivé");
+  } catch (err) {
+    erreurMembre(err.message);
+  } finally {
+    btnSuspendre.disabled = !!membreCourant && estMoi(membreCourant);
+  }
+});
+
+// Suppression : confirmation en deux temps, directement dans la fenêtre
+btnSupprimerMembre.addEventListener("click", () => {
+  blocConfirmation.hidden = false;
+});
+
+document.getElementById("btn-annuler-suppression").addEventListener("click", () => {
+  blocConfirmation.hidden = true;
+});
+
+document.getElementById("btn-confirmer-suppression").addEventListener("click", async (e) => {
+  membreErreur.hidden = true;
+  const bouton = e.currentTarget;
+  bouton.disabled = true;
+  try {
+    await api(`/api/utilisateurs/${membreCourant._id}`, { method: "DELETE" });
+    membres = membres.filter((m) => m._id !== membreCourant._id);
+    membreCourant = null;
+    dialogMembre.close();
+    afficherMembres();
+    notifier("Compte supprimé");
+  } catch (err) {
+    erreurMembre(err.message);
+  } finally {
+    bouton.disabled = false;
+  }
+});
+
+dialogMembre.addEventListener("close", () => {
+  membreCourant = null;
+});
+
 // ---------- Fermeture des fenêtres ----------
 
 document.querySelectorAll("[data-fermer]").forEach((bouton) => {
@@ -350,6 +648,7 @@ async function init() {
       stats.hidden = false;
       toolbar.hidden = false;
       associations = await api("/api/associations/toutes");
+      onglets.hidden = false;
     } else {
       // Responsable : uniquement sa propre association
       document.getElementById("role-label").textContent = "Espace responsable";
@@ -379,6 +678,16 @@ async function init() {
       history.replaceState(null, "", window.location.pathname);
       const aEditer = associations.find((a) => a._id === idAEditer);
       if (aEditer) ouvrirFormulaire(aEditer);
+    }
+
+    // Membres (admin uniquement)
+    if (estAdmin()) {
+      try {
+        await chargerMembres();
+      } catch (err) {
+        notifier(err.message, true);
+      }
+      if (window.location.hash === "#membres") afficherOnglet("membres", false);
     }
   } catch (err) {
     afficherErreurPage(err.message);

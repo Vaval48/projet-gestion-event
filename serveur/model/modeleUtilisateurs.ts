@@ -27,6 +27,11 @@ const utilisateurSchema = new mongoose.Schema({
     association: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Association"
+    },
+    // Compte suspendu par un admin : connexion et accès à l'API bloqués
+    suspendu: {
+        type: Boolean,
+        default: false
     }
 });
 

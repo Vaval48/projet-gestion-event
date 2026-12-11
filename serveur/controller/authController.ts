@@ -27,6 +27,9 @@ export const connexion = async (req: Request, res: Response) => {
     if (!u || !(await bcrypt.compare(String(motDePasse ?? ""), u.motDePasse))) {
         return res.status(401).json({ message: "Identifiants incorrects" });
     }
+    if (u.suspendu) {
+        return res.status(403).json({ message: "Compte suspendu. Contactez un administrateur." });
+    }
 
     const token = jwt.sign(
         { id: u._id.toString(), role: u.role, association: u.association?.toString() },

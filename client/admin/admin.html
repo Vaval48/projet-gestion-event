@@ -37,6 +37,16 @@
 
   <main class="page">
 
+    <!-- Onglets (admin uniquement) -->
+    <div id="onglets" class="tabs" role="tablist" aria-label="Sections" hidden>
+      <button type="button" role="tab" id="onglet-associations" class="tab" aria-selected="true" aria-controls="panneau-associations">Associations</button>
+      <button type="button" role="tab" id="onglet-membres" class="tab" aria-selected="false" aria-controls="panneau-membres">
+        Membres <span class="tab-count" id="compte-membres">0</span>
+      </button>
+    </div>
+
+    <div id="panneau-associations" role="tabpanel" aria-labelledby="onglet-associations">
+
     <!-- En-tête de page -->
     <div class="page-head">
       <div>
@@ -74,6 +84,54 @@
       <h2 id="titre-demandes">Demandes d'adhésion <span class="count" id="compte-demandes">0</span></h2>
       <div id="liste-demandes" class="demandes-liste" aria-live="polite"></div>
       <p id="vide-demandes" class="empty" hidden>Aucune demande en attente.</p>
+    </section>
+    </div>
+
+    <!-- Panneau : membres (admin uniquement) -->
+    <section id="panneau-membres" role="tabpanel" aria-labelledby="onglet-membres" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Membres</h1>
+          <p class="muted">Gérez les comptes : rôles, suspension et suppression.</p>
+        </div>
+      </div>
+
+      <section class="stats stats-4" aria-label="Statistiques des membres">
+        <div class="stat"><span class="stat-value" id="stat-membres">0</span><span class="stat-label">Membres</span></div>
+        <div class="stat"><span class="stat-value" id="stat-responsables">0</span><span class="stat-label">Responsables</span></div>
+        <div class="stat"><span class="stat-value" id="stat-admins">0</span><span class="stat-label">Admins</span></div>
+        <div class="stat"><span class="stat-value" id="stat-suspendus">0</span><span class="stat-label">Suspendus</span></div>
+      </section>
+
+      <div class="toolbar toolbar-membres">
+        <input type="search" id="recherche-membres" placeholder="Rechercher par nom ou email…" aria-label="Rechercher un membre">
+        <select id="filtre-role" aria-label="Filtrer par rôle">
+          <option value="">Tous les rôles</option>
+          <option value="etudiant">Étudiants</option>
+          <option value="responsable">Responsables</option>
+          <option value="admin">Admins</option>
+        </select>
+        <select id="filtre-compte" aria-label="Filtrer par état du compte">
+          <option value="">Tous les comptes</option>
+          <option value="actif">Actifs</option>
+          <option value="suspendu">Suspendus</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Membre</th>
+              <th scope="col">Rôle</th>
+              <th scope="col">Compte</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="liste-membres"></tbody>
+        </table>
+      </div>
+      <p id="vide-membres" class="empty" hidden>Aucun membre ne correspond.</p>
     </section>
   </main>
 
@@ -120,6 +178,65 @@
         <button type="button" class="btn btn-ghost" data-fermer>Annuler</button>
         <button type="button" class="btn btn-danger" id="btn-confirmer">Supprimer</button>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Fenêtre : gérer un membre -->
+  <dialog id="dialog-membre" aria-labelledby="membre-nom">
+    <div class="membre-head">
+      <div class="avatar" id="membre-avatar"></div>
+      <div class="membre-id">
+        <h2 id="membre-nom"></h2>
+        <p class="muted" id="membre-email"></p>
+      </div>
+      <span id="membre-statut" class="badge"></span>
+    </div>
+
+    <p id="membre-soi" class="notice" hidden>C'est votre compte : vous ne pouvez pas modifier votre rôle, le suspendre ni le supprimer.</p>
+
+    <section class="bloc">
+      <h3>Rôle</h3>
+      <div class="field">
+        <label for="m-role">Rôle</label>
+        <select id="m-role">
+          <option value="etudiant">Étudiant</option>
+          <option value="responsable">Responsable d'association</option>
+          <option value="admin">Administrateur</option>
+        </select>
+      </div>
+      <div class="field" id="champ-association" hidden>
+        <label for="m-association">Association gérée</label>
+        <select id="m-association"></select>
+      </div>
+      <button type="button" class="btn btn-sm" id="btn-role">Enregistrer le rôle</button>
+    </section>
+
+    <section class="bloc">
+      <h3>Compte</h3>
+      <div class="bloc-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-suspendre">Suspendre</button>
+        <button type="button" class="btn btn-ghost btn-sm danger" id="btn-supprimer-membre">Supprimer le compte</button>
+      </div>
+      <div id="confirm-suppression" class="notice notice-danger" hidden>
+        <p>Le compte, ses adhésions et ses inscriptions seront supprimés définitivement. Cette action est irréversible.</p>
+        <div class="bloc-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-annuler-suppression">Annuler</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btn-confirmer-suppression">Supprimer définitivement</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloc">
+      <h3>Activité</h3>
+      <h4>Associations</h4>
+      <ul id="m-adhesions" class="liste-simple"></ul>
+      <h4>Événements inscrits</h4>
+      <ul id="m-inscriptions" class="liste-simple"></ul>
+    </section>
+
+    <p id="membre-error" class="error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" data-fermer>Fermer</button>
     </div>
   </dialog>
 

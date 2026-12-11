@@ -7,6 +7,7 @@ import { authentifier, autoriser } from "./middleware/auth";
 import associationRoutes from "./route/associationRoutes";
 import adhesionRoutes from "./route/adhesionRoutes";
 import evenementRoutes from "./route/evenementRoutes";
+import utilisateurRoutes from "./route/utilisateurRoutes";
 
 const app = express();
 const port = 3000;
@@ -18,6 +19,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/associations", associationRoutes);
 app.use("/api/adhesions", adhesionRoutes);
 app.use("/api/evenements", evenementRoutes);
+app.use("/api/utilisateurs", utilisateurRoutes);
 
 app.use("/login", express.static(path.join(client, "login")));
 app.use("/main", express.static(path.join(client, "main")));

@@ -32,9 +32,13 @@ export const authentifier = async (req: Request, res: Response, next: NextFuncti
     } catch {
         return res.status(401).json({ message: "Session invalide ou expirée" });
     }
-    const u = await Utilisateur.findById(payload.id).select("role association");
+    const u = await Utilisateur.findById(payload.id).select("role association suspendu");
     if (!u) {
         return res.status(401).json({ message: "Utilisateur introuvable" });
+    }
+    if (u.suspendu) {
+        res.clearCookie("token");
+        return res.status(401).json({ message: "Compte suspendu. Contactez un administrateur." });
     }
     req.utilisateur = { id: u._id.toString(), role: u.role, association: u.association?.toString() };
     next();
