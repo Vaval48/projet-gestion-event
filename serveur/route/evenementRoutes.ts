@@ -9,6 +9,7 @@ router.get("/gerer", authentifier, autoriser("responsable"), c.listerMesEvenemen
 router.post("/", authentifier, autoriser("admin", "responsable"), c.creer);
 router.put("/:id", authentifier, autoriser("admin", "responsable"), c.modifier);
 router.delete("/:id", authentifier, autoriser("admin", "responsable"), c.supprimer);
+router.get("/:id/inscrits", authentifier, autoriser("admin", "responsable"), c.listerInscrits);
 router.post("/:id/inscription", authentifier, c.inscrire);
 router.delete("/:id/inscription", authentifier, c.desinscrire);
 
