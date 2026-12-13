@@ -359,7 +359,10 @@ function creerLigneEvenement(e) {
   const btnInscrits = el("button", "btn btn-ghost btn-sm", "Inscrits");
   btnInscrits.type = "button";
   btnInscrits.addEventListener("click", () => voirInscrits(e));
-  actions.appendChild(btnInscrits);
+  const btnModifier = el("button", "btn btn-ghost btn-sm", "Modifier");
+  btnModifier.type = "button";
+  btnModifier.addEventListener("click", () => ouvrirModification(e));
+  actions.append(btnInscrits, btnModifier);
   actions.appendChild(el("span", "badge" + (e.publie ? "" : " warn"), e.publie ? "Publié" : "Brouillon"));
 
   ligne.append(info, actions);
@@ -403,11 +406,42 @@ async function chargerEvenements() {
   afficherEvenements();
 }
 
-btnNouvelEvenement.addEventListener("click", () => {
-  formEvenement.reset();
+// null = création d'un nouvel événement ; sinon l'événement en cours de modification
+let evenementEnEdition = null;
+
+function preparerFormulaire(titre, libelleBouton) {
+  document.getElementById("evenement-dialog-titre").textContent = titre;
+  btnCreerEvenement.textContent = libelleBouton;
   evenementErreur.hidden = true;
+}
+
+// datetime-local attend "AAAA-MM-JJTHH:mm" en heure locale (pas en UTC)
+const versChampDate = (d) => {
+  const date = new Date(d);
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 16);
+};
+
+btnNouvelEvenement.addEventListener("click", () => {
+  evenementEnEdition = null;
+  formEvenement.reset();
+  preparerFormulaire("Nouvel événement", "Créer l'événement");
   dialogEvenement.showModal();
 });
+
+function ouvrirModification(e) {
+  evenementEnEdition = e;
+  formEvenement.reset();
+  document.getElementById("e-titre").value = e.titre;
+  document.getElementById("e-description").value = e.description;
+  document.getElementById("e-date").value = versChampDate(e.date);
+  document.getElementById("e-lieu").value = e.lieu;
+  document.getElementById("e-capacite").value = e.capacite;
+  document.getElementById("e-categorie").value = e.categorie;
+  document.getElementById("e-publie").checked = e.publie;
+  preparerFormulaire("Modifier l'événement", "Enregistrer");
+  dialogEvenement.showModal();
+}
 
 formEvenement.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -426,13 +460,25 @@ formEvenement.addEventListener("submit", async (e) => {
 
   btnCreerEvenement.disabled = true;
   try {
-    // L'association n'est pas envoyée : le serveur utilise celle du responsable
-    const nouveau = await api("/api/evenements", { method: "POST", body: JSON.stringify(donnees) });
-    evenements.push({ ...nouveau, inscrits: 0 });
-    evenements.sort((a, b) => new Date(b.date) - new Date(a.date));
-    afficherEvenements();
-    dialogEvenement.close();
-    notifier(nouveau.publie ? "Événement créé et publié" : "Événement créé (brouillon)");
+    if (evenementEnEdition) {
+      // Modification : l'association ne change pas, on garde le nombre d'inscrits déjà connu
+      const maj = await api(`/api/evenements/${evenementEnEdition._id}`, { method: "PUT", body: JSON.stringify(donnees) });
+      const i = evenements.findIndex((x) => x._id === evenementEnEdition._id);
+      if (i !== -1) evenements[i] = { ...maj, inscrits: evenementEnEdition.inscrits };
+      evenementEnEdition = null;
+      evenements.sort((a, b) => new Date(b.date) - new Date(a.date));
+      afficherEvenements();
+      dialogEvenement.close();
+      notifier(maj.publie ? "Événement modifié" : "Événement modifié (brouillon)");
+    } else {
+      // L'association n'est pas envoyée : le serveur utilise celle du responsable
+      const nouveau = await api("/api/evenements", { method: "POST", body: JSON.stringify(donnees) });
+      evenements.push({ ...nouveau, inscrits: 0 });
+      evenements.sort((a, b) => new Date(b.date) - new Date(a.date));
+      afficherEvenements();
+      dialogEvenement.close();
+      notifier(nouveau.publie ? "Événement créé et publié" : "Événement créé (brouillon)");
+    }
   } catch (err) {
     evenementErreur.textContent = err.message;
     evenementErreur.hidden = false;

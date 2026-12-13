@@ -124,6 +124,14 @@ export const modifier = async (req: Request, res: Response) => {
 
     // L'association d'un événement ne change pas
     const { titre, description, date, lieu, capacite, categorie, publie } = req.body;
+
+    // On ne peut pas descendre la capacité sous le nombre de personnes déjà inscrites
+    if (capacite !== undefined) {
+        const inscrits = await Inscription.countDocuments({ evenement: e._id, statut: "confirmee" });
+        if (Number(capacite) < inscrits) {
+            return res.status(400).json({ message: `Capacité trop basse : ${inscrits} personne(s) déjà inscrite(s)` });
+        }
+    }
     const maj = await Evenement.findByIdAndUpdate(
         e._id,
         { titre, description, date, lieu, capacite, categorie, publie },
