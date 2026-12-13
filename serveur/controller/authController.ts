@@ -101,3 +101,34 @@ export const reinitialiserMotDePasse = async (req: Request, res: Response) => {
     await u.save();
     res.json({ message: "Mot de passe modifié. Vous pouvez vous connecter." });
 };
+
+// Modifier son propre profil : nom, prénom, et mot de passe (l'ancien est exigé)
+export const modifierProfil = async (req: Request, res: Response) => {
+    const u = await Utilisateur.findById(req.utilisateur!.id);
+    if (!u) return res.status(404).json({ message: "Utilisateur introuvable" });
+
+    const { nom, prenom, ancienMotDePasse, nouveauMotDePasse } = req.body;
+
+    // Seuls ces champs sont modifiables ici : jamais le rôle, l'association ni l'email
+    if (nom !== undefined) {
+        if (!String(nom).trim()) return res.status(400).json({ message: "Le nom ne peut pas être vide" });
+        u.nom = String(nom).trim();
+    }
+    if (prenom !== undefined) {
+        if (!String(prenom).trim()) return res.status(400).json({ message: "Le prénom ne peut pas être vide" });
+        u.prenom = String(prenom).trim();
+    }
+
+    if (nouveauMotDePasse) {
+        if (String(nouveauMotDePasse).length < 8) {
+            return res.status(400).json({ message: "Nouveau mot de passe trop court (8 caractères min)" });
+        }
+        if (!(await bcrypt.compare(String(ancienMotDePasse ?? ""), u.motDePasse))) {
+            return res.status(400).json({ message: "Ancien mot de passe incorrect" });
+        }
+        u.motDePasse = await bcrypt.hash(String(nouveauMotDePasse), 10);
+    }
+
+    await u.save();
+    res.json({ id: u._id, nom: u.nom, prenom: u.prenom, email: u.email, role: u.role });
+};

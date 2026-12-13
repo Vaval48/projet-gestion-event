@@ -510,6 +510,51 @@ document.getElementById("logout").addEventListener("click", async () => {
   window.location.href = "/login/login.html";
 });
 
+// ---------- Mon profil ----------
+
+const dialogProfil = document.getElementById("dialog-profil");
+const formProfil = document.getElementById("form-profil");
+const erreurProfil = document.getElementById("profil-error");
+
+document.getElementById("btn-profil").addEventListener("click", () => {
+  document.getElementById("p-prenom").value = utilisateur.prenom;
+  document.getElementById("p-nom").value = utilisateur.nom;
+  document.getElementById("profil-email").textContent = utilisateur.email;
+  document.getElementById("p-ancien").value = "";
+  document.getElementById("p-nouveau").value = "";
+  erreurProfil.hidden = true;
+  dialogProfil.showModal();
+});
+
+document.getElementById("profil-annuler").addEventListener("click", () => dialogProfil.close());
+
+formProfil.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  erreurProfil.hidden = true;
+
+  const donnees = {
+    prenom: document.getElementById("p-prenom").value.trim(),
+    nom: document.getElementById("p-nom").value.trim()
+  };
+  const nouveau = document.getElementById("p-nouveau").value;
+  if (nouveau) {
+    donnees.nouveauMotDePasse = nouveau;
+    donnees.ancienMotDePasse = document.getElementById("p-ancien").value;
+  }
+
+  try {
+    const maj = await api("/api/auth/moi", { method: "PUT", body: JSON.stringify(donnees) });
+    utilisateur.prenom = maj.prenom;
+    utilisateur.nom = maj.nom;
+    document.getElementById("user-name").textContent = `${maj.prenom} ${maj.nom}`;
+    dialogProfil.close();
+    notifier("Profil mis à jour");
+  } catch (err) {
+    erreurProfil.textContent = err.message;
+    erreurProfil.hidden = false;
+  }
+});
+
 // ---------- Initialisation ----------
 
 async function init() {

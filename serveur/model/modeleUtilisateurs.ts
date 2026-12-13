@@ -34,11 +34,14 @@ const utilisateurSchema = new mongoose.Schema({
         default: false
     },
         // Réinitialisation du mot de passe : on stocke l'empreinte (hash) du jeton, jamais le jeton lui-même
+        // select: false : ces champs ne sont jamais renvoyés par l'API (ni à l'utilisateur, ni à l'admin)
     resetToken: {
-        type: String
+        type: String,
+        select: false
     },
     resetExpire: {
-        type: Date
+        type: Date,
+        select: false
     }
 });
 
