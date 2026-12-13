@@ -264,7 +264,7 @@ function ouvrirConfirmation(association) {
   evenementASupprimer = null;
   document.getElementById("confirm-titre").textContent = "Supprimer l'association ?";
   document.getElementById("confirm-texte").textContent =
-    `« ${association.nom} » sera supprimée définitivement. Cette action est irréversible.`;
+    `« ${association.nom} » sera supprimée définitivement, avec ses événements, leurs inscriptions et ses demandes d'adhésion. Ses responsables redeviendront de simples étudiants. Cette action est irréversible.`;
   dialogConfirm.showModal();
 }
 

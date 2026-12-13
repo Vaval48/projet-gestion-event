@@ -1,6 +1,9 @@
 import { Request, Response } from "express";
 import Association from "../model/modeleAssociation";
 import Utilisateur from "../model/modeleUtilisateurs";
+import Evenement from "../model/modeleEvenements";
+import Adhesion from "../model/modeleAdhesion";
+import Inscription from "../model/modeleInscription";
 
 // Public : uniquement les associations actives
 export const lister = async (req: Request, res: Response) => {
@@ -55,9 +58,24 @@ export const changerStatut = async (req: Request, res: Response) => {
     res.json(a);
 };
 
+// Supprime l'association ET tout ce qui en dépend (suppression en cascade) :
+// ses événements et leurs inscriptions, les adhésions, et le rôle de ses responsables
 export const supprimer = async (req: Request, res: Response) => {
-    const a = await Association.findByIdAndDelete(req.params.id);
+    const a = await Association.findById(req.params.id);
     if (!a) return res.status(404).json({ message: "Association introuvable" });
+
+    const evenements = await Evenement.find({ association: a._id }).select("_id");
+    await Inscription.deleteMany({ evenement: { $in: evenements.map((e) => e._id) } });
+    await Evenement.deleteMany({ association: a._id });
+    await Adhesion.deleteMany({ association: a._id });
+
+    // Les responsables redeviennent de simples étudiants
+    await Utilisateur.updateMany(
+        { role: "responsable", association: a._id },
+        { role: "etudiant", $unset: { association: 1 } }
+    );
+
+    await a.deleteOne();
     res.status(204).end();
 };
 
