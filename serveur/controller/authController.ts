@@ -7,7 +7,9 @@ import crypto from "crypto";
 import { envoyerMail } from "../config/mail";
 
 export const inscription = async (req: Request, res: Response) => {
-    const { nom, prenom, email, motDePasse } = req.body;
+    const { nom, prenom, motDePasse } = req.body;
+    // Toujours du texte : un objet comme {"$ne": null} serait sinon interprété comme un opérateur MongoDB
+    const email = String(req.body.email ?? "").trim();
 
     if (!nom || !prenom || !email || !motDePasse || String(motDePasse).length < 8) {
         return res.status(400).json({ message: "Champs manquants ou mot de passe trop court (8 caractères min)" });
@@ -23,8 +25,10 @@ export const inscription = async (req: Request, res: Response) => {
 };
 
 export const connexion = async (req: Request, res: Response) => {
-    const { email, motDePasse } = req.body;
-    const u = await Utilisateur.findOne({ email });
+    const { motDePasse } = req.body;
+    // Toujours du texte : un objet comme {"$ne": null} serait sinon interprété comme un opérateur MongoDB
+    const email = String(req.body.email ?? "").trim();
+    const u = email ? await Utilisateur.findOne({ email }) : null;
 
     if (!u || !(await bcrypt.compare(String(motDePasse ?? ""), u.motDePasse))) {
         return res.status(401).json({ message: "Identifiants incorrects" });
