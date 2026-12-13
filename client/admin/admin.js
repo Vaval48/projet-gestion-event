@@ -59,6 +59,7 @@ let utilisateur = null;     // utilisateur connecté (rôle, association…)
 let associations = [];      // associations affichées
 let idEnEdition = null;     // null = création
 let associationASupprimer = null;
+let evenementASupprimer = null;
 let demandes = [];           // demandes d'adhésion en attente
 let evenements = [];         // événements de l'association (responsable)
 let membres = [];            // tous les membres (admin)
@@ -260,12 +261,42 @@ async function changerStatut(association, bouton) {
 
 function ouvrirConfirmation(association) {
   associationASupprimer = association;
+  evenementASupprimer = null;
+  document.getElementById("confirm-titre").textContent = "Supprimer l'association ?";
   document.getElementById("confirm-texte").textContent =
     `« ${association.nom} » sera supprimée définitivement. Cette action est irréversible.`;
   dialogConfirm.showModal();
 }
 
+// Suppression d'un événement (admin : n'importe lequel ; responsable : ceux de son association)
+function ouvrirConfirmationEvenement(e) {
+  evenementASupprimer = e;
+  associationASupprimer = null;
+  document.getElementById("confirm-titre").textContent = "Supprimer l'événement ?";
+  document.getElementById("confirm-texte").textContent =
+    `« ${e.titre} » sera supprimé définitivement, ainsi que ses ${e.inscrits} inscription(s). Cette action est irréversible.`;
+  dialogConfirm.showModal();
+}
+
+async function supprimerEvenement() {
+  const e = evenementASupprimer;
+  btnConfirmer.disabled = true;
+  try {
+    await api(`/api/evenements/${e._id}`, { method: "DELETE" });
+    evenements = evenements.filter((x) => x._id !== e._id);
+    afficherEvenements();
+    notifier("Événement supprimé");
+  } catch (err) {
+    notifier(err.message, true);
+  } finally {
+    dialogConfirm.close();
+    btnConfirmer.disabled = false;
+    evenementASupprimer = null;
+  }
+}
+
 btnConfirmer.addEventListener("click", async () => {
+  if (evenementASupprimer) return supprimerEvenement();
   if (!associationASupprimer) return;
   btnConfirmer.disabled = true;
   try {
@@ -352,7 +383,7 @@ function creerLigneEvenement(e) {
   const info = el("div", "demande-info");
   info.append(
     el("strong", "", e.titre),
-    el("span", "", `${formaterDateHeure(e.date)} · ${e.lieu} · ${e.categorie} · ${e.inscrits}/${e.capacite} inscrits`)
+    el("span", "", `${estAdmin() && e.association ? e.association.nom + " · " : ""}${formaterDateHeure(e.date)} · ${e.lieu} · ${e.categorie} · ${e.inscrits}/${e.capacite} inscrits`)
   );
 
   const actions = el("div", "demande-actions");
@@ -362,7 +393,10 @@ function creerLigneEvenement(e) {
   const btnModifier = el("button", "btn btn-ghost btn-sm", "Modifier");
   btnModifier.type = "button";
   btnModifier.addEventListener("click", () => ouvrirModification(e));
-  actions.append(btnInscrits, btnModifier);
+  const btnSupprimer = el("button", "btn btn-danger btn-sm", "Supprimer");
+  btnSupprimer.type = "button";
+  btnSupprimer.addEventListener("click", () => ouvrirConfirmationEvenement(e));
+  actions.append(btnInscrits, btnModifier, btnSupprimer);
   actions.appendChild(el("span", "badge" + (e.publie ? "" : " warn"), e.publie ? "Publié" : "Brouillon"));
 
   ligne.append(info, actions);
@@ -422,9 +456,23 @@ const versChampDate = (d) => {
   return date.toISOString().slice(0, 16);
 };
 
+// L'admin choisit l'association à la création ; à la modification elle ne change pas
+function preparerChoixAssociation(afficher) {
+  const champ = document.getElementById("champ-e-association");
+  const select = document.getElementById("e-association");
+  const visible = afficher && estAdmin();
+  champ.hidden = !visible;
+  select.required = visible;
+  if (visible) {
+    select.replaceChildren(new Option("Choisir une association…", ""));
+    associations.forEach((a) => select.appendChild(new Option(a.nom, a._id)));
+  }
+}
+
 btnNouvelEvenement.addEventListener("click", () => {
   evenementEnEdition = null;
   formEvenement.reset();
+  preparerChoixAssociation(true);
   preparerFormulaire("Nouvel événement", "Créer l'événement");
   dialogEvenement.showModal();
 });
@@ -432,6 +480,7 @@ btnNouvelEvenement.addEventListener("click", () => {
 function ouvrirModification(e) {
   evenementEnEdition = e;
   formEvenement.reset();
+  preparerChoixAssociation(false);
   document.getElementById("e-titre").value = e.titre;
   document.getElementById("e-description").value = e.description;
   document.getElementById("e-date").value = versChampDate(e.date);
@@ -457,6 +506,7 @@ formEvenement.addEventListener("submit", async (e) => {
     categorie: document.getElementById("e-categorie").value.trim(),
     publie: document.getElementById("e-publie").checked
   };
+  if (estAdmin() && !evenementEnEdition) donnees.association = document.getElementById("e-association").value;
 
   btnCreerEvenement.disabled = true;
   try {
@@ -833,8 +883,8 @@ async function init() {
       }
     }
 
-    // Événements de l'association (responsable uniquement)
-    if (!estAdmin() && utilisateur.association) {
+    // Événements (admin : toutes les associations ; responsable : la sienne)
+    if (estAdmin() || utilisateur.association) {
       try {
         await chargerEvenements();
       } catch (err) {

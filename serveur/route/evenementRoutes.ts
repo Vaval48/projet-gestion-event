@@ -6,7 +6,7 @@ const router = Router();
 
 router.get("/", authentifier, c.lister);
 router.get("/mes-inscriptions", authentifier, c.mesInscriptions);
-router.get("/gerer", authentifier, autoriser("responsable"), c.listerMesEvenements);
+router.get("/gerer", authentifier, autoriser("admin", "responsable"), c.listerMesEvenements);
 router.post("/", authentifier, autoriser("admin", "responsable"), c.creer);
 router.put("/:id", authentifier, autoriser("admin", "responsable"), c.modifier);
 router.delete("/:id", authentifier, autoriser("admin", "responsable"), c.supprimer);

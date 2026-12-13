@@ -58,10 +58,16 @@ export const lister = async (req: Request, res: Response) => {
 // Responsable : tous les événements de son association (brouillons compris),
 // du plus récent au plus ancien, avec le nombre d'inscrits confirmés
 export const listerMesEvenements = async (req: Request, res: Response) => {
-    const { association } = req.utilisateur!;
-    if (!association) return res.json([]);
+    const { role, association } = req.utilisateur!;
 
-    const evenements: any[] = await Evenement.find({ association }).sort({ date: -1 }).lean();
+    // Admin : les événements de toutes les associations ; responsable : ceux de la sienne
+    if (role !== "admin" && !association) return res.json([]);
+    const filtre = role === "admin" ? {} : { association };
+
+    const evenements: any[] = await Evenement.find(filtre)
+        .sort({ date: -1 })
+        .populate("association", "nom")
+        .lean();
 
     const comptes = await Inscription.aggregate([
         { $match: { evenement: { $in: evenements.map((e) => e._id) }, statut: "confirmee" } },
