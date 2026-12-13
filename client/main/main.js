@@ -8,6 +8,11 @@ const ongletEvts = document.getElementById("onglet-evenements");
 const panneauAssos = document.getElementById("panneau-associations");
 const panneauEvts = document.getElementById("panneau-evenements");
 
+const ongletInscr = document.getElementById("onglet-inscriptions");
+const panneauInscr = document.getElementById("panneau-inscriptions");
+const listeInscr = document.getElementById("liste-inscriptions");
+const videInscr = document.getElementById("vide-inscriptions");
+
 const listeAssos = document.getElementById("liste-assos");
 const videAssos = document.getElementById("vide-assos");
 const rechercheAssos = document.getElementById("recherche-assos");
@@ -24,6 +29,8 @@ let utilisateur = null;           // utilisateur connecté
 let associations = [];            // associations actives
 let adhesions = new Map();        // id association -> demande / adhésion de l'utilisateur
 let evenements = [];              // événements publiés
+let mesEvenements = [];           // événements auxquels l'utilisateur est inscrit
+let filtreAssociationId = null;   // si renseigné : on n'affiche que les événements de cette association
 
 const estAdmin = () => utilisateur && utilisateur.role === "admin";
 const estResponsableDe = (idAssociation) =>
@@ -155,6 +162,10 @@ function creerCarteAssociation(a) {
   contact.append(el("span", "", "Contact : "), document.createTextNode(a.contact));
 
   const actions = el("div", "card-actions");
+
+  // Tous les utilisateurs connectés peuvent consulter les événements à venir de l'association
+  const nbEvenements = evenements.filter((e) => estAVenir(e) && e.association && e.association._id === a._id).length;
+  actions.appendChild(bouton(`Événements (${nbEvenements})`, "btn btn-ghost btn-sm", () => voirEvenements(a)));
 
   if (estAdmin() || estResponsableDe(a._id)) {
     // Modifier : on ouvre le panneau d'administration sur cette association
@@ -319,7 +330,12 @@ function afficherEvenements() {
   const categorie = filtreCategorie.value;
   const aVenir = evenements.filter(estAVenir);
 
+  const assoFiltree = associations.find((a) => a._id === filtreAssociationId);
+  document.getElementById("filtre-asso").hidden = !assoFiltree;
+  if (assoFiltree) document.getElementById("filtre-asso-nom").textContent = assoFiltree.nom;
+
   const visibles = aVenir.filter((e) => {
+    if (filtreAssociationId && (!e.association || e.association._id !== filtreAssociationId)) return false;
     if (categorie && e.categorie !== categorie) return false;
     return !terme || contient([e.titre, e.description, e.lieu, e.association && e.association.nom], terme);
   });
@@ -336,6 +352,7 @@ async function inscrire(e, b) {
     e.inscrit = true;
     e.inscrits += 1;
     afficherEvenements();
+    chargerInscriptions();
     notifier("Inscription confirmée");
   } catch (err) {
     notifier(err.message, true);
@@ -350,11 +367,80 @@ async function desinscrire(e, b) {
     e.inscrit = false;
     e.inscrits = Math.max(0, e.inscrits - 1);
     afficherEvenements();
+    chargerInscriptions();
     notifier("Inscription annulée");
   } catch (err) {
     b.disabled = false;
     notifier(err.message, true);
   }
+}
+// ---------- Mes inscriptions ----------
+
+function creerCarteInscription(e) {
+  const date = new Date(e.date);
+  const termine = date < new Date();
+  const carte = el("article", "card");
+
+  const tete = el("div", "card-head");
+  const bloc = el("div", "date-bloc");
+  bloc.append(
+    el("span", "jour", String(date.getDate())),
+    el("span", "mois", date.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""))
+  );
+  const titre = el("div", "card-title");
+  titre.append(el("h3", "", e.titre), el("p", "", e.association ? e.association.nom : ""));
+  tete.append(bloc, titre);
+  if (termine) tete.appendChild(el("span", "badge", "Terminé"));
+
+  const quand = date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
+    + " · " + date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const meta = el("ul", "meta");
+  [["Quand", quand], ["Lieu", e.lieu], ["Catégorie", e.categorie]].forEach(([libelle, valeur]) => {
+    const li = el("li");
+    li.append(el("strong", "", libelle + " "), document.createTextNode(valeur));
+    meta.appendChild(li);
+  });
+
+  carte.append(tete, meta);
+  if (!termine) {
+    const actions = el("div", "card-actions");
+    actions.appendChild(bouton("Se désinscrire", "btn btn-ghost btn-sm danger", (b) => annulerInscription(e, b)));
+    carte.appendChild(actions);
+  }
+  return carte;
+}
+
+function afficherInscriptions() {
+  listeInscr.replaceChildren(...mesEvenements.map(creerCarteInscription));
+  videInscr.hidden = mesEvenements.length > 0;
+  document.getElementById("compte-inscriptions").textContent = mesEvenements.length;
+}
+
+async function chargerInscriptions() {
+  mesEvenements = await api("/api/evenements/mes-inscriptions");
+  afficherInscriptions();
+}
+
+async function annulerInscription(e, b) {
+  b.disabled = true;
+  try {
+    await api(`/api/evenements/${e._id}/inscription`, { method: "DELETE" });
+    notifier("Inscription annulée");
+    await chargerInscriptions();
+    await chargerEvenements(); // libère la place dans la liste des événements
+  } catch (err) {
+    b.disabled = false;
+    notifier(err.message, true);
+  }
+}
+
+// Depuis une association : afficher uniquement ses événements
+function voirEvenements(association) {
+  filtreAssociationId = association._id;
+  rechercheEvts.value = "";
+  filtreCategorie.value = "";
+  afficherEvenements();
+  afficherOnglet("evenements");
 }
 
 // Depuis un événement : aller sur l'association concernée
@@ -370,6 +456,7 @@ async function chargerEvenements() {
   evenements = await api("/api/evenements");
   remplirCategories();
   afficherEvenements();
+  afficherAssociations(); // met à jour le nombre d'événements affiché sur chaque association
 }
 
 async function chargerAdhesions() {
@@ -383,6 +470,7 @@ async function actualiser() {
     await chargerAdhesions();
     afficherAssociations();
     await chargerEvenements();
+    await chargerInscriptions();
   } catch {
     // Silencieux : l'affichage actuel reste valable
   }
@@ -390,26 +478,81 @@ async function actualiser() {
 
 // ---------- Onglets ----------
 
+const onglets = {
+  associations: [ongletAssos, panneauAssos],
+  evenements: [ongletEvts, panneauEvts],
+  inscriptions: [ongletInscr, panneauInscr]
+};
+
 function afficherOnglet(nom) {
-  const assos = nom === "associations";
-  ongletAssos.setAttribute("aria-selected", String(assos));
-  ongletEvts.setAttribute("aria-selected", String(!assos));
-  panneauAssos.hidden = !assos;
-  panneauEvts.hidden = assos;
-  history.replaceState(null, "", assos ? location.pathname : "#evenements");
+  Object.entries(onglets).forEach(([cle, [onglet, panneau]]) => {
+    onglet.setAttribute("aria-selected", String(cle === nom));
+    panneau.hidden = cle !== nom;
+  });
+  history.replaceState(null, "", nom === "associations" ? location.pathname : "#" + nom);
 }
 
 ongletAssos.addEventListener("click", () => { afficherOnglet("associations"); actualiser(); });
 ongletEvts.addEventListener("click", () => { afficherOnglet("evenements"); actualiser(); });
+ongletInscr.addEventListener("click", () => { afficherOnglet("inscriptions"); actualiser(); });
 
 rechercheAssos.addEventListener("input", afficherAssociations);
 rechercheEvts.addEventListener("input", afficherEvenements);
+document.getElementById("filtre-asso-reset").addEventListener("click", () => {
+  filtreAssociationId = null;
+  afficherEvenements();
+});
 filtreCategorie.addEventListener("change", afficherEvenements);
 
 // Déconnexion : on appelle l'API puis on retourne à la page de connexion
 document.getElementById("logout").addEventListener("click", async () => {
   await fetch("/api/auth/logout", { method: "POST" });
   window.location.href = "/login/login.html";
+});
+
+// ---------- Mon profil ----------
+
+const dialogProfil = document.getElementById("dialog-profil");
+const formProfil = document.getElementById("form-profil");
+const erreurProfil = document.getElementById("profil-error");
+
+document.getElementById("btn-profil").addEventListener("click", () => {
+  document.getElementById("p-prenom").value = utilisateur.prenom;
+  document.getElementById("p-nom").value = utilisateur.nom;
+  document.getElementById("profil-email").textContent = utilisateur.email;
+  document.getElementById("p-ancien").value = "";
+  document.getElementById("p-nouveau").value = "";
+  erreurProfil.hidden = true;
+  dialogProfil.showModal();
+});
+
+document.getElementById("profil-annuler").addEventListener("click", () => dialogProfil.close());
+
+formProfil.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  erreurProfil.hidden = true;
+
+  const donnees = {
+    prenom: document.getElementById("p-prenom").value.trim(),
+    nom: document.getElementById("p-nom").value.trim()
+  };
+  const nouveau = document.getElementById("p-nouveau").value;
+  if (nouveau) {
+    donnees.nouveauMotDePasse = nouveau;
+    donnees.ancienMotDePasse = document.getElementById("p-ancien").value;
+  }
+
+  try {
+    const maj = await api("/api/auth/moi", { method: "PUT", body: JSON.stringify(donnees) });
+    utilisateur.prenom = maj.prenom;
+    utilisateur.nom = maj.nom;
+    document.getElementById("user-name").textContent = `${maj.prenom} ${maj.nom}`;
+    dialogProfil.close();
+    notifier("Profil mis à jour");
+  } catch (err) {
+    erreurProfil.textContent = err.message;
+    erreurProfil.hidden = false;
+  }
 });
 
 // ---------- Initialisation ----------
@@ -433,9 +576,11 @@ async function init() {
     const [liste] = await Promise.all([api("/api/associations"), chargerAdhesions()]);
     associations = liste;
     afficherAssociations();
-    await chargerEvenements();
+        await chargerEvenements();
+    await chargerInscriptions();
 
-    if (location.hash === "#evenements") afficherOnglet("evenements");
+    const ongletDemande = location.hash.slice(1);
+    if (onglets[ongletDemande]) afficherOnglet(ongletDemande);
   } catch (err) {
     sousTitre.textContent = "";
     afficherErreurPage(err.message);

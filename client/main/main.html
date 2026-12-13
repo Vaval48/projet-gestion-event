@@ -30,6 +30,7 @@
 
       <div class="user">
         <span id="user-name" class="user-chip" hidden></span>
+        <button type="button" id="btn-profil" class="btn btn-light">Mon profil</button>
         <button type="button" id="logout" class="btn btn-light">Déconnexion</button>
       </div>
     </div>
@@ -52,6 +53,9 @@
       <button type="button" role="tab" id="onglet-evenements" class="tab" aria-selected="false" aria-controls="panneau-evenements">
         Événements <span class="tab-count" id="compte-evenements">0</span>
       </button>
+      <button type="button" role="tab" id="onglet-inscriptions" class="tab" aria-selected="false" aria-controls="panneau-inscriptions">
+        Mes inscriptions <span class="tab-count" id="compte-inscriptions">0</span>
+      </button>
     </div>
 
     <p id="error" class="error" role="alert" hidden></p>
@@ -73,8 +77,17 @@
           <option value="">Toutes les catégories</option>
         </select>
       </div>
+      <p id="filtre-asso" class="hint" hidden>
+        Événements de <strong id="filtre-asso-nom"></strong> ·
+        <button type="button" id="filtre-asso-reset" class="btn btn-ghost btn-sm">Tout afficher</button>
+      </p>
       <div id="liste-evts" class="grid" aria-live="polite"></div>
       <p id="vide-evts" class="empty" hidden>Aucun événement à venir.</p>
+    </section>
+    <!-- Panneau : mes inscriptions -->
+    <section id="panneau-inscriptions" role="tabpanel" aria-labelledby="onglet-inscriptions" hidden>
+      <div id="liste-inscriptions" class="grid" aria-live="polite"></div>
+      <p id="vide-inscriptions" class="empty" hidden>Vous n'êtes inscrit à aucun événement.</p>
     </section>
   </main>
 
@@ -90,6 +103,39 @@
     </div>
   </dialog>
 
+    <!-- Fenêtre : mon profil -->
+  <dialog id="dialog-profil" aria-labelledby="profil-titre">
+    <form id="form-profil">
+      <h2 id="profil-titre">Mon profil</h2>
+      <p class="muted" id="profil-email"></p>
+
+      <div class="field">
+        <label for="p-prenom">Prénom</label>
+        <input type="text" id="p-prenom" autocomplete="given-name" required>
+      </div>
+      <div class="field">
+        <label for="p-nom">Nom</label>
+        <input type="text" id="p-nom" autocomplete="family-name" required>
+      </div>
+
+      <h3>Changer le mot de passe <small>(facultatif)</small></h3>
+      <div class="field">
+        <label for="p-ancien">Ancien mot de passe</label>
+        <input type="password" id="p-ancien" autocomplete="current-password">
+      </div>
+      <div class="field">
+        <label for="p-nouveau">Nouveau mot de passe (8 caractères min.)</label>
+        <input type="password" id="p-nouveau" minlength="8" autocomplete="new-password">
+      </div>
+
+      <p id="profil-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="profil-annuler">Annuler</button>
+        <button type="submit" class="btn">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+  
   <!-- Notification -->
   <div id="toast" class="toast" role="status" hidden></div>
 

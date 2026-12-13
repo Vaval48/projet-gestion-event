@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mot de passe oublié</title>
+  <link rel="stylesheet" href="login.css">
+</head>
+<body>
+  <div class="shell">
+
+    <aside class="brand">
+      <div class="brand-inner">
+        <h2>Vie associative<br>&amp; événements</h2>
+        <p>Retrouvez l'accès à votre compte en quelques instants.</p>
+      </div>
+    </aside>
+
+    <main class="login">
+      <div class="login-inner">
+        <h1 id="titre">Mot de passe oublié</h1>
+
+        <!-- Étape 1 : demande du lien (page ouverte sans jeton) -->
+        <form id="form-demande">
+          <p>Indiquez l'email de votre compte, nous vous enverrons un lien pour choisir un nouveau mot de passe.</p>
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" autocomplete="email" placeholder="prenom.nom@ecole.fr" required>
+          </div>
+          <button type="submit">Envoyer le lien</button>
+        </form>
+
+        <!-- Étape 2 : nouveau mot de passe (page ouverte avec ?token=...) -->
+        <form id="form-nouveau" hidden>
+          <div class="field">
+            <label for="mdp">Nouveau mot de passe <small>(8 caractères min.)</small></label>
+            <input type="password" id="mdp" autocomplete="new-password" minlength="8" required>
+          </div>
+          <div class="field">
+            <label for="mdp-confirm">Confirmer le mot de passe</label>
+            <input type="password" id="mdp-confirm" autocomplete="new-password" minlength="8" required>
+          </div>
+          <button type="submit">Changer mon mot de passe</button>
+        </form>
+
+        <p id="error" class="error" role="alert" hidden></p>
+        <p id="info" class="info" role="status" hidden></p>
+
+        <div class="switch">
+          <button type="button" id="retour" class="secondary">Retour à la connexion</button>
+        </div>
+      </div>
+    </main>
+
+  </div>
+  <script src="reinitialiser.js"></script>
+</body>
+</html>

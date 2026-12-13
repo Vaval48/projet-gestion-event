@@ -72,6 +72,32 @@ export const listerMesEvenements = async (req: Request, res: Response) => {
     res.json(evenements.map((e) => ({ ...e, inscrits: inscritsParEvenement.get(String(e._id)) ?? 0 })));
 };
 
+// Les événements auxquels l'utilisateur connecté est inscrit, du plus proche au plus lointain
+export const mesInscriptions = async (req: Request, res: Response) => {
+    const inscriptions: any[] = await Inscription.find({ utilisateur: req.utilisateur!.id, statut: "confirmee" })
+        .populate({ path: "evenement", populate: { path: "association", select: "nom" } })
+        .lean();
+
+    const evenements = inscriptions
+        .map((i) => i.evenement)
+        .filter(Boolean)
+        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    res.json(evenements);
+};
+// Liste des inscrits à un événement (admin : tous ; responsable : ceux de son association)
+export const listerInscrits = async (req: Request, res: Response) => {
+    const e = await Evenement.findById(req.params.id);
+    if (!e) return res.status(404).json({ message: "Événement introuvable" });
+    if (!peutGerer(req.utilisateur!, e.association.toString())) {
+        return res.status(403).json({ message: "Vous ne gérez pas cette association" });
+    }
+
+    const inscriptions = await Inscription.find({ evenement: e._id, statut: "confirmee" })
+        .sort({ dateInscription: 1 })
+        .populate("utilisateur", "nom prenom email");
+    res.json(inscriptions);
+};
+
 // Admin : pour n'importe quelle association ; responsable : pour la sienne
 export const creer = async (req: Request, res: Response) => {
     const u = req.utilisateur!;

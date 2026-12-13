@@ -49,6 +49,7 @@ const listeEvenements = document.getElementById("liste-evenements");
 const videEvenements = document.getElementById("vide-evenements");
 const btnNouvelEvenement = document.getElementById("btn-nouvel-evenement");
 const dialogEvenement = document.getElementById("dialog-evenement");
+const dialogInscrits = document.getElementById("dialog-inscrits");
 const formEvenement = document.getElementById("form-evenement");
 const evenementErreur = document.getElementById("evenement-form-error");
 const btnCreerEvenement = document.getElementById("btn-creer-evenement");
@@ -355,10 +356,39 @@ function creerLigneEvenement(e) {
   );
 
   const actions = el("div", "demande-actions");
+  const btnInscrits = el("button", "btn btn-ghost btn-sm", "Inscrits");
+  btnInscrits.type = "button";
+  btnInscrits.addEventListener("click", () => voirInscrits(e));
+  actions.appendChild(btnInscrits);
   actions.appendChild(el("span", "badge" + (e.publie ? "" : " warn"), e.publie ? "Publié" : "Brouillon"));
 
   ligne.append(info, actions);
   return ligne;
+}
+// Fenêtre avec la liste des personnes inscrites à un événement
+async function voirInscrits(e) {
+  const listeInscrits = document.getElementById("liste-inscrits");
+  document.getElementById("inscrits-titre").textContent = `Inscrits : ${e.titre}`;
+  document.getElementById("inscrits-sous-titre").textContent = `${e.inscrits} / ${e.capacite} places prises`;
+  listeInscrits.replaceChildren(ligneVide("Chargement…"));
+  dialogInscrits.showModal();
+
+  try {
+    const inscriptions = (await api(`/api/evenements/${e._id}/inscrits`)).filter((i) => i.utilisateur);
+    if (!inscriptions.length) {
+      listeInscrits.replaceChildren(ligneVide("Aucun inscrit pour le moment."));
+      return;
+    }
+    listeInscrits.replaceChildren(...inscriptions.map((i) => {
+      const li = el("li");
+      const nom = el("span", "", `${i.utilisateur.prenom} ${i.utilisateur.nom}`);
+      nom.appendChild(el("small", "", ` · ${i.utilisateur.email}`));
+      li.append(nom, el("small", "", new Date(i.dateInscription).toLocaleDateString("fr-FR")));
+      return li;
+    }));
+  } catch (err) {
+    listeInscrits.replaceChildren(ligneVide(err.message));
+  }
 }
 
 function afficherEvenements() {

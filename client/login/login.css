@@ -231,6 +231,25 @@ button.secondary:hover {
   filter: none;
   background: var(--ring);
 }
+/* ---------- Mot de passe oublié ---------- */
+.forgot {
+  display: inline-block;
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.85rem;
+  color: var(--primary);
+  text-decoration: none;
+}
+.forgot:hover { text-decoration: underline; }
+
+.info {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.9rem;
+  color: #166534;
+  background: #f0fdf4;
+  border-left: 4px solid #166534;
+  border-radius: 8px;
+}
 
 /* ---------- Messages & bascule ---------- */
 .error {
