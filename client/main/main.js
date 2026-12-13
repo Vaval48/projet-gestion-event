@@ -24,6 +24,7 @@ let utilisateur = null;           // utilisateur connecté
 let associations = [];            // associations actives
 let adhesions = new Map();        // id association -> demande / adhésion de l'utilisateur
 let evenements = [];              // événements publiés
+let filtreAssociationId = null;   // si renseigné : on n'affiche que les événements de cette association
 
 const estAdmin = () => utilisateur && utilisateur.role === "admin";
 const estResponsableDe = (idAssociation) =>
@@ -155,6 +156,10 @@ function creerCarteAssociation(a) {
   contact.append(el("span", "", "Contact : "), document.createTextNode(a.contact));
 
   const actions = el("div", "card-actions");
+
+  // Tous les utilisateurs connectés peuvent consulter les événements à venir de l'association
+  const nbEvenements = evenements.filter((e) => estAVenir(e) && e.association && e.association._id === a._id).length;
+  actions.appendChild(bouton(`Événements (${nbEvenements})`, "btn btn-ghost btn-sm", () => voirEvenements(a)));
 
   if (estAdmin() || estResponsableDe(a._id)) {
     // Modifier : on ouvre le panneau d'administration sur cette association
@@ -319,7 +324,12 @@ function afficherEvenements() {
   const categorie = filtreCategorie.value;
   const aVenir = evenements.filter(estAVenir);
 
+  const assoFiltree = associations.find((a) => a._id === filtreAssociationId);
+  document.getElementById("filtre-asso").hidden = !assoFiltree;
+  if (assoFiltree) document.getElementById("filtre-asso-nom").textContent = assoFiltree.nom;
+
   const visibles = aVenir.filter((e) => {
+    if (filtreAssociationId && (!e.association || e.association._id !== filtreAssociationId)) return false;
     if (categorie && e.categorie !== categorie) return false;
     return !terme || contient([e.titre, e.description, e.lieu, e.association && e.association.nom], terme);
   });
@@ -357,6 +367,15 @@ async function desinscrire(e, b) {
   }
 }
 
+// Depuis une association : afficher uniquement ses événements
+function voirEvenements(association) {
+  filtreAssociationId = association._id;
+  rechercheEvts.value = "";
+  filtreCategorie.value = "";
+  afficherEvenements();
+  afficherOnglet("evenements");
+}
+
 // Depuis un événement : aller sur l'association concernée
 function voirAssociation(nom) {
   rechercheAssos.value = nom;
@@ -370,6 +389,7 @@ async function chargerEvenements() {
   evenements = await api("/api/evenements");
   remplirCategories();
   afficherEvenements();
+  afficherAssociations(); // met à jour le nombre d'événements affiché sur chaque association
 }
 
 async function chargerAdhesions() {
@@ -404,6 +424,10 @@ ongletEvts.addEventListener("click", () => { afficherOnglet("evenements"); actua
 
 rechercheAssos.addEventListener("input", afficherAssociations);
 rechercheEvts.addEventListener("input", afficherEvenements);
+document.getElementById("filtre-asso-reset").addEventListener("click", () => {
+  filtreAssociationId = null;
+  afficherEvenements();
+});
 filtreCategorie.addEventListener("change", afficherEvenements);
 
 // Déconnexion : on appelle l'API puis on retourne à la page de connexion

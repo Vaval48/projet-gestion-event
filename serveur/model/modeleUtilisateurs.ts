@@ -32,6 +32,13 @@ const utilisateurSchema = new mongoose.Schema({
     suspendu: {
         type: Boolean,
         default: false
+    },
+        // Réinitialisation du mot de passe : on stocke l'empreinte (hash) du jeton, jamais le jeton lui-même
+    resetToken: {
+        type: String
+    },
+    resetExpire: {
+        type: Date
     }
 });
 
