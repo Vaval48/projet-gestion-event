@@ -10,10 +10,14 @@ const utilisateurSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    // Toujours stocké en minuscules et sans espaces : "Jean@Ecole.fr " et "jean@ecole.fr" sont le même compte.
+    // Mongoose applique aussi cette normalisation aux recherches (findOne({ email })).
     email: {
         type: String,
         required: true,
-        unique: true
+        unique: true,
+        lowercase: true,
+        trim: true
     },
     motDePasse: {
         type: String,
