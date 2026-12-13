@@ -71,6 +71,19 @@ export const listerMesEvenements = async (req: Request, res: Response) => {
 
     res.json(evenements.map((e) => ({ ...e, inscrits: inscritsParEvenement.get(String(e._id)) ?? 0 })));
 };
+
+// Les événements auxquels l'utilisateur connecté est inscrit, du plus proche au plus lointain
+export const mesInscriptions = async (req: Request, res: Response) => {
+    const inscriptions: any[] = await Inscription.find({ utilisateur: req.utilisateur!.id, statut: "confirmee" })
+        .populate({ path: "evenement", populate: { path: "association", select: "nom" } })
+        .lean();
+
+    const evenements = inscriptions
+        .map((i) => i.evenement)
+        .filter(Boolean)
+        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    res.json(evenements);
+};
 // Liste des inscrits à un événement (admin : tous ; responsable : ceux de son association)
 export const listerInscrits = async (req: Request, res: Response) => {
     const e = await Evenement.findById(req.params.id);

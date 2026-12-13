@@ -8,6 +8,11 @@ const ongletEvts = document.getElementById("onglet-evenements");
 const panneauAssos = document.getElementById("panneau-associations");
 const panneauEvts = document.getElementById("panneau-evenements");
 
+const ongletInscr = document.getElementById("onglet-inscriptions");
+const panneauInscr = document.getElementById("panneau-inscriptions");
+const listeInscr = document.getElementById("liste-inscriptions");
+const videInscr = document.getElementById("vide-inscriptions");
+
 const listeAssos = document.getElementById("liste-assos");
 const videAssos = document.getElementById("vide-assos");
 const rechercheAssos = document.getElementById("recherche-assos");
@@ -24,6 +29,7 @@ let utilisateur = null;           // utilisateur connecté
 let associations = [];            // associations actives
 let adhesions = new Map();        // id association -> demande / adhésion de l'utilisateur
 let evenements = [];              // événements publiés
+let mesEvenements = [];           // événements auxquels l'utilisateur est inscrit
 let filtreAssociationId = null;   // si renseigné : on n'affiche que les événements de cette association
 
 const estAdmin = () => utilisateur && utilisateur.role === "admin";
@@ -346,6 +352,7 @@ async function inscrire(e, b) {
     e.inscrit = true;
     e.inscrits += 1;
     afficherEvenements();
+    chargerInscriptions();
     notifier("Inscription confirmée");
   } catch (err) {
     notifier(err.message, true);
@@ -360,7 +367,67 @@ async function desinscrire(e, b) {
     e.inscrit = false;
     e.inscrits = Math.max(0, e.inscrits - 1);
     afficherEvenements();
+    chargerInscriptions();
     notifier("Inscription annulée");
+  } catch (err) {
+    b.disabled = false;
+    notifier(err.message, true);
+  }
+}
+// ---------- Mes inscriptions ----------
+
+function creerCarteInscription(e) {
+  const date = new Date(e.date);
+  const termine = date < new Date();
+  const carte = el("article", "card");
+
+  const tete = el("div", "card-head");
+  const bloc = el("div", "date-bloc");
+  bloc.append(
+    el("span", "jour", String(date.getDate())),
+    el("span", "mois", date.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""))
+  );
+  const titre = el("div", "card-title");
+  titre.append(el("h3", "", e.titre), el("p", "", e.association ? e.association.nom : ""));
+  tete.append(bloc, titre);
+  if (termine) tete.appendChild(el("span", "badge", "Terminé"));
+
+  const quand = date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
+    + " · " + date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const meta = el("ul", "meta");
+  [["Quand", quand], ["Lieu", e.lieu], ["Catégorie", e.categorie]].forEach(([libelle, valeur]) => {
+    const li = el("li");
+    li.append(el("strong", "", libelle + " "), document.createTextNode(valeur));
+    meta.appendChild(li);
+  });
+
+  carte.append(tete, meta);
+  if (!termine) {
+    const actions = el("div", "card-actions");
+    actions.appendChild(bouton("Se désinscrire", "btn btn-ghost btn-sm danger", (b) => annulerInscription(e, b)));
+    carte.appendChild(actions);
+  }
+  return carte;
+}
+
+function afficherInscriptions() {
+  listeInscr.replaceChildren(...mesEvenements.map(creerCarteInscription));
+  videInscr.hidden = mesEvenements.length > 0;
+  document.getElementById("compte-inscriptions").textContent = mesEvenements.length;
+}
+
+async function chargerInscriptions() {
+  mesEvenements = await api("/api/evenements/mes-inscriptions");
+  afficherInscriptions();
+}
+
+async function annulerInscription(e, b) {
+  b.disabled = true;
+  try {
+    await api(`/api/evenements/${e._id}/inscription`, { method: "DELETE" });
+    notifier("Inscription annulée");
+    await chargerInscriptions();
+    await chargerEvenements(); // libère la place dans la liste des événements
   } catch (err) {
     b.disabled = false;
     notifier(err.message, true);
@@ -403,6 +470,7 @@ async function actualiser() {
     await chargerAdhesions();
     afficherAssociations();
     await chargerEvenements();
+    await chargerInscriptions();
   } catch {
     // Silencieux : l'affichage actuel reste valable
   }
@@ -410,17 +478,23 @@ async function actualiser() {
 
 // ---------- Onglets ----------
 
+const onglets = {
+  associations: [ongletAssos, panneauAssos],
+  evenements: [ongletEvts, panneauEvts],
+  inscriptions: [ongletInscr, panneauInscr]
+};
+
 function afficherOnglet(nom) {
-  const assos = nom === "associations";
-  ongletAssos.setAttribute("aria-selected", String(assos));
-  ongletEvts.setAttribute("aria-selected", String(!assos));
-  panneauAssos.hidden = !assos;
-  panneauEvts.hidden = assos;
-  history.replaceState(null, "", assos ? location.pathname : "#evenements");
+  Object.entries(onglets).forEach(([cle, [onglet, panneau]]) => {
+    onglet.setAttribute("aria-selected", String(cle === nom));
+    panneau.hidden = cle !== nom;
+  });
+  history.replaceState(null, "", nom === "associations" ? location.pathname : "#" + nom);
 }
 
 ongletAssos.addEventListener("click", () => { afficherOnglet("associations"); actualiser(); });
 ongletEvts.addEventListener("click", () => { afficherOnglet("evenements"); actualiser(); });
+ongletInscr.addEventListener("click", () => { afficherOnglet("inscriptions"); actualiser(); });
 
 rechercheAssos.addEventListener("input", afficherAssociations);
 rechercheEvts.addEventListener("input", afficherEvenements);
@@ -457,9 +531,11 @@ async function init() {
     const [liste] = await Promise.all([api("/api/associations"), chargerAdhesions()]);
     associations = liste;
     afficherAssociations();
-    await chargerEvenements();
+        await chargerEvenements();
+    await chargerInscriptions();
 
-    if (location.hash === "#evenements") afficherOnglet("evenements");
+    const ongletDemande = location.hash.slice(1);
+    if (onglets[ongletDemande]) afficherOnglet(ongletDemande);
   } catch (err) {
     sousTitre.textContent = "";
     afficherErreurPage(err.message);

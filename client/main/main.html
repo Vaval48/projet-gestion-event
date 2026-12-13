@@ -52,6 +52,9 @@
       <button type="button" role="tab" id="onglet-evenements" class="tab" aria-selected="false" aria-controls="panneau-evenements">
         Événements <span class="tab-count" id="compte-evenements">0</span>
       </button>
+      <button type="button" role="tab" id="onglet-inscriptions" class="tab" aria-selected="false" aria-controls="panneau-inscriptions">
+        Mes inscriptions <span class="tab-count" id="compte-inscriptions">0</span>
+      </button>
     </div>
 
     <p id="error" class="error" role="alert" hidden></p>
@@ -79,6 +82,11 @@
       </p>
       <div id="liste-evts" class="grid" aria-live="polite"></div>
       <p id="vide-evts" class="empty" hidden>Aucun événement à venir.</p>
+    </section>
+    <!-- Panneau : mes inscriptions -->
+    <section id="panneau-inscriptions" role="tabpanel" aria-labelledby="onglet-inscriptions" hidden>
+      <div id="liste-inscriptions" class="grid" aria-live="polite"></div>
+      <p id="vide-inscriptions" class="empty" hidden>Vous n'êtes inscrit à aucun événement.</p>
     </section>
   </main>
 

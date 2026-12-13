@@ -5,6 +5,7 @@ import { authentifier, autoriser } from "../middleware/auth";
 const router = Router();
 
 router.get("/", authentifier, c.lister);
+router.get("/mes-inscriptions", authentifier, c.mesInscriptions);
 router.get("/gerer", authentifier, autoriser("responsable"), c.listerMesEvenements);
 router.post("/", authentifier, autoriser("admin", "responsable"), c.creer);
 router.put("/:id", authentifier, autoriser("admin", "responsable"), c.modifier);
