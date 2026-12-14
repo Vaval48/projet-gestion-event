@@ -18,7 +18,7 @@ Les étudiants s'inscrivent, rejoignent des associations et s'inscrivent à leur
 **Back-office (administrateur et responsable d'association)**
 - Associations : création, modification, activation / désactivation, suppression (admin)
 - Responsables : nomination et retrait d'un responsable d'association
-- Événements : création, modification, suppression, publication (brouillon ou publié), liste des inscrits
+- Événements : création, modification, suppression, publication (brouillon ou publié), liste des inscrits et désinscription d'un participant
 - Demandes d'adhésion : acceptation et refus
 - Membres (admin) : changement de rôle, suspension, suppression
 
@@ -125,6 +125,7 @@ Toutes les routes sont préfixées par `/api`. « Connecté » = cookie de sessi
 | GET | `/mes-inscriptions` | connecté |
 | GET | `/gerer` | responsable (tous les événements de son association) |
 | GET | `/:id/inscrits` | admin, ou responsable de l'association |
+| DELETE | `/:id/inscrits/:utilisateurId` | admin, ou responsable de l'association (désinscrire quelqu'un) |
 | POST | `/` | admin, responsable |
 | PUT, DELETE | `/:id` | admin, ou responsable de l'association |
 | POST, DELETE | `/:id/inscription` | connecté (inscription et annulation) |

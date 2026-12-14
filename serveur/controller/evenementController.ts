@@ -104,6 +104,22 @@ export const listerInscrits = async (req: Request, res: Response) => {
     res.json(inscriptions);
 };
 
+// Désinscrit une autre personne (admin : tout événement ; responsable : ceux de son association)
+export const desinscrireParticipant = async (req: Request, res: Response) => {
+    const e = await Evenement.findById(req.params.id);
+    if (!e) return res.status(404).json({ message: "Événement introuvable" });
+    if (!peutGerer(req.utilisateur!, e.association.toString())) {
+        return res.status(403).json({ message: "Vous ne gérez pas cette association" });
+    }
+
+    const i = await Inscription.findOneAndUpdate(
+        { utilisateur: req.params.utilisateurId, evenement: e._id, statut: "confirmee" },
+        { statut: "annulee" }
+    );
+    if (!i) return res.status(404).json({ message: "Cette personne n'est pas inscrite" });
+    res.status(204).end();
+};
+
 // Admin : pour n'importe quelle association ; responsable : pour la sienne
 export const creer = async (req: Request, res: Response) => {
     const u = req.utilisateur!;

@@ -408,6 +408,7 @@ async function voirInscrits(e) {
   document.getElementById("inscrits-titre").textContent = `Inscrits : ${e.titre}`;
   document.getElementById("inscrits-sous-titre").textContent = `${e.inscrits} / ${e.capacite} places prises`;
   listeInscrits.replaceChildren(ligneVide("Chargement…"));
+  document.getElementById("inscrits-erreur").hidden = true;
   dialogInscrits.showModal();
 
   try {
@@ -416,15 +417,57 @@ async function voirInscrits(e) {
       listeInscrits.replaceChildren(ligneVide("Aucun inscrit pour le moment."));
       return;
     }
-    listeInscrits.replaceChildren(...inscriptions.map((i) => {
-      const li = el("li");
-      const nom = el("span", "", `${i.utilisateur.prenom} ${i.utilisateur.nom}`);
-      nom.appendChild(el("small", "", ` · ${i.utilisateur.email}`));
-      li.append(nom, el("small", "", new Date(i.dateInscription).toLocaleDateString("fr-FR")));
-      return li;
-    }));
+    listeInscrits.replaceChildren(...inscriptions.map((i) => creerLigneInscrit(e, i)));
   } catch (err) {
     listeInscrits.replaceChildren(ligneVide(err.message));
+  }
+}
+
+function creerLigneInscrit(e, i) {
+  const li = el("li");
+  const nom = el("span", "", `${i.utilisateur.prenom} ${i.utilisateur.nom}`);
+  nom.appendChild(el("small", "", ` · ${i.utilisateur.email}`));
+
+  const bouton = el("button", "btn btn-ghost btn-sm danger", "Désinscrire");
+  bouton.type = "button";
+  // Confirmation en deux clics : le premier arme le bouton, le second désinscrit
+  let arme = false;
+  bouton.addEventListener("click", () => {
+    if (!arme) {
+      arme = true;
+      bouton.textContent = "Confirmer ?";
+      return;
+    }
+    desinscrireInscrit(e, i.utilisateur, li, bouton);
+  });
+  bouton.addEventListener("blur", () => {
+    arme = false;
+    bouton.textContent = "Désinscrire";
+  });
+
+  li.append(nom, el("small", "", new Date(i.dateInscription).toLocaleDateString("fr-FR")), bouton);
+  return li;
+}
+
+async function desinscrireInscrit(e, personne, li, bouton) {
+  const erreurInscrits = document.getElementById("inscrits-erreur");
+  erreurInscrits.hidden = true;
+  bouton.disabled = true;
+  try {
+    await api(`/api/evenements/${e._id}/inscrits/${personne._id}`, { method: "DELETE" });
+    e.inscrits = Math.max(0, e.inscrits - 1);
+    const listeInscrits = li.parentElement;
+    li.remove();
+    if (listeInscrits && !listeInscrits.children.length) {
+      listeInscrits.replaceChildren(ligneVide("Aucun inscrit pour le moment."));
+    }
+    document.getElementById("inscrits-sous-titre").textContent = `${e.inscrits} / ${e.capacite} places prises`;
+    afficherEvenements();
+    notifier(`Inscription de ${personne.prenom} ${personne.nom} annulée`);
+  } catch (err) {
+    bouton.disabled = false;
+    erreurInscrits.textContent = err.message;
+    erreurInscrits.hidden = false;
   }
 }
 
