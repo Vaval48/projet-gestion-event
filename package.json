@@ -7,7 +7,9 @@
     "start": "tsx serveur/app.ts",
     "dev": "tsx watch serveur/app.ts",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "admin": "tsx serveur/scripts/creerAdmin.ts"
+    "admin": "tsx serveur/scripts/creerAdmin.ts",
+    "responsable": "tsx serveur/scripts/creerCompte.ts responsable",
+    "etudiant": "tsx serveur/scripts/creerCompte.ts etudiant"
   },
   "repository": {
     "type": "git",

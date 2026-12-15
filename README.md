@@ -1,5 +1,16 @@
 # Vie associative et événements
 
+## Créer des comptes rapidement
+
+```bash
+npm run admin          # admin@ecole.fr        / admin1234
+npm run responsable    # responsable@ecole.fr  / responsable1234
+npm run etudiant       # etudiant@ecole.fr     / etudiant1234
+```
+Compte personnalisé (responsable ou étudiant) : `npm run etudiant -- email motDePasse prenom nom`
+(ex. `npm run etudiant -- paul@ecole.fr monmdp Paul Martin`). Un compte existant avec le même email est remplacé.
+
+
 Application web de gestion de la vie associative et des événements de l'école.
 Projet fil rouge 2026-2027 — cours Développement Web (TypeScript / Node.js / Express / MongoDB / Mongoose).
 
